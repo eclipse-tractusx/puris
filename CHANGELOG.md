@@ -36,6 +36,7 @@ The **need for configuration updates** is **marked bold**
 - Updated aggregated data handling to replace previous results for the same source disruption ([#1280](https://github.com/eclipse-tractusx/puris/pull/1280)).
 - Removed unused local mock-util-service (iam-mock); local setup uses ssi-dim-wallet-stub only. ([#1283](https://github.com/eclipse-tractusx/puris/pull/1283))
 - Fix digest for frontend and backend dockerfile to latest available including fix for CVE-2026-114938 ([#1308](https://github.com/eclipse-tractusx/puris/pull/1308))
+- Restricted the exchange of demand, production and delivery data to the agreed data exchange window ([#1330](https://github.com/eclipse-tractusx/puris/pull/1330))
 
 ### Fixes
 

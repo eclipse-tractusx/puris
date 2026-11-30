@@ -24,6 +24,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.tractusx.puris.backend.common.edc.domain.model.AssetType;
 import org.eclipse.tractusx.puris.backend.common.edc.logic.service.EdcAdapterService;
+import org.eclipse.tractusx.puris.backend.common.util.DataExchangeWindowService;
+import org.eclipse.tractusx.puris.backend.demand.domain.model.Demand;
+import org.eclipse.tractusx.puris.backend.demand.domain.model.ReportedDemand;
 import org.eclipse.tractusx.puris.backend.demand.logic.adapter.ShortTermMaterialDemandSammMapper;
 import org.eclipse.tractusx.puris.backend.demand.logic.dto.demandsamm.ShortTermMaterialDemand;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
@@ -33,6 +36,7 @@ import org.eclipse.tractusx.puris.backend.masterdata.domain.model.RefreshResult;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.PartnerService;
+import org.eclipse.tractusx.puris.backend.common.domain.model.DataExchangeWindow;
 import org.eclipse.tractusx.puris.backend.common.domain.model.DirectionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -63,6 +67,8 @@ public class DemandRequestApiService {
     private ShortTermMaterialDemandSammMapper sammMapper;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private DataExchangeWindowService dataExchangeWindowService;
 
     public ShortTermMaterialDemand handleDemandSubmodelRequest(String bpnl, String materialNumberCx) {
         Partner partner = partnerService.findByBpnl(bpnl);
@@ -93,7 +99,11 @@ public class DemandRequestApiService {
             return null;
         }
 
-        var currentDemands = ownDemandService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty());
+        var window = dataExchangeWindowService.getCurrentWindow();
+        var currentDemands = ownDemandService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty())
+            .stream()
+            .filter(demand -> isInExchangeWindow(demand, window))
+            .toList();
         return sammMapper.ownDemandToSamm(currentDemands, partner, material);
     }
 
@@ -107,7 +117,8 @@ public class DemandRequestApiService {
             }
             var data = edcAdapterService.doSubmodelRequest(AssetType.DEMAND_SUBMODEL, mpr, DirectionEnum.INBOUND, 1);
             var samm = objectMapper.treeToValue(data, ShortTermMaterialDemand.class);
-            var demands = sammMapper.sammToReportedDemand(samm, partner);
+            var window = dataExchangeWindowService.getCurrentWindow();
+            var demands = filterToExchangeWindow(sammMapper.sammToReportedDemand(samm, partner), window, partner, material);
             
             for (var demand : demands) {
                 var demandPartner = demand.getPartner();
@@ -135,7 +146,11 @@ public class DemandRequestApiService {
             }
 
             // delete older data:
-            var oldDemands = reportedDemandService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty());
+            // replace data within the exchange window only, older reported data is kept
+            var oldDemands = reportedDemandService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty())
+                .stream()
+                .filter(demand -> isInExchangeWindow(demand, window))
+                .toList();
             for (var oldDemand : oldDemands) {
                 reportedDemandService.delete(oldDemand.getUuid());
             }
@@ -151,5 +166,18 @@ public class DemandRequestApiService {
             errors.add(new RefreshError(List.of("System error: " + e.getMessage())));
             return new RefreshResult("Error in ReportedDemandRequest for " + material.getOwnMaterialNumber() + " and partner " + partner.getBpnl(), errors);
         }
+    }
+
+    static boolean isInExchangeWindow(Demand demand, DataExchangeWindow window) {
+        return window.contains(demand.getDay());
+    }
+
+    private List<ReportedDemand> filterToExchangeWindow(List<ReportedDemand> received, DataExchangeWindow window, Partner partner, Material material) {
+        var inWindow = received.stream().filter(d -> isInExchangeWindow(d, window)).toList();
+        if (inWindow.size() < received.size()) {
+            log.info("Ignoring {} received demand(s) outside of the data exchange window [{}, {}) from partner {} for material {}",
+                received.size() - inWindow.size(), window.start(), window.end(), partner.getBpnl(), material.getOwnMaterialNumber());
+        }
+        return inWindow;
     }
 }

@@ -189,6 +189,8 @@ spec:
               value: "{{ .Values.backend.puris.irsrecursivenotification.apiassetid }}"
             - name: PURIS_DIGITALTWINEVENTAPI_APIASSETID
               value: "{{ .Values.backend.puris.digitaltwineventapi.apiassetid }}"
+            - name: PURIS_DATAEXCHANGEWINDOW_WEEKS
+              value: "{{ .Values.backend.puris.dataexchangewindow.weeks | default 4 }}"
             - name: PURIS_FRAMEWORKAGREEMENT_CREDENTIAL
               value: "{{ .Values.backend.puris.frameworkagreement.credential }}"
             - name: PURIS_FRAMEWORKAGREEMENT_VERSION
