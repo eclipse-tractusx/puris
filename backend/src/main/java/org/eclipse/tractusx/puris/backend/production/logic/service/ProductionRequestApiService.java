@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.tractusx.puris.backend.common.edc.domain.model.AssetType;
 import org.eclipse.tractusx.puris.backend.common.edc.logic.service.EdcAdapterService;
+import org.eclipse.tractusx.puris.backend.common.util.DataExchangeWindowService;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Partner;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.RefreshError;
@@ -31,11 +32,13 @@ import org.eclipse.tractusx.puris.backend.masterdata.domain.model.RefreshResult;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.PartnerService;
-import org.eclipse.tractusx.puris.backend.production.domain.model.ReportedProduction;
 import org.eclipse.tractusx.puris.backend.production.domain.model.OwnProduction;
+import org.eclipse.tractusx.puris.backend.production.domain.model.Production;
+import org.eclipse.tractusx.puris.backend.production.domain.model.ReportedProduction;
 import org.eclipse.tractusx.puris.backend.production.logic.adapter.PlannedProductionSammMapper;
 import org.eclipse.tractusx.puris.backend.production.logic.dto.anonymizedplannedproductionsamm.PlannedProductionOutputAnonymized;
 import org.eclipse.tractusx.puris.backend.production.logic.dto.plannedproductionsamm.PlannedProductionOutput;
+import org.eclipse.tractusx.puris.backend.common.domain.model.DataExchangeWindow;
 import org.eclipse.tractusx.puris.backend.common.domain.model.DirectionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -66,6 +69,8 @@ public class ProductionRequestApiService {
     private PlannedProductionSammMapper sammMapper;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private DataExchangeWindowService dataExchangeWindowService;
 
     public PlannedProductionOutput handleProductionSubmodelRequest(String bpnl, String materialNumberCx) {
         Partner partner = partnerService.findByBpnl(bpnl);
@@ -80,7 +85,7 @@ public class ProductionRequestApiService {
             // only send an answer if partner is registered as customer
             return null;
         }
-        var currentProduction = ownProductionService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty());
+        var currentProduction = findOwnProductionsInExchangeWindow(material, partner);
         return sammMapper.ownProductionToSamm(currentProduction, partner, material);
     }
 
@@ -100,7 +105,7 @@ public class ProductionRequestApiService {
             log.error("Partner with BPNL {} is not registered as customer for material {}", bpnl, materialNumberCx);
             return null;
         }
-        List<OwnProduction> currentProduction = ownProductionService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty());
+        List<OwnProduction> currentProduction = findOwnProductionsInExchangeWindow(material, partner);
         return sammMapper.ownProductionToAnonymizedSamm(currentProduction, partner, material, contractAgreementId);
     }
 
@@ -110,7 +115,8 @@ public class ProductionRequestApiService {
             var mpr = mprService.find(material, partner);
             var data = edcAdapterService.doSubmodelRequest(AssetType.PRODUCTION_SUBMODEL, mpr, DirectionEnum.OUTBOUND, 1);
             var samm = objectMapper.treeToValue(data, PlannedProductionOutput.class);
-            var productions = sammMapper.sammToReportedProduction(samm, partner);
+            var window = dataExchangeWindowService.getCurrentWindow();
+            var productions = filterToExchangeWindow(sammMapper.sammToReportedProduction(samm, partner), window, partner, material);
             for (var production : productions) {
                 var productionPartner = production.getPartner();
                 var productionMaterial = production.getMaterial();
@@ -137,7 +143,11 @@ public class ProductionRequestApiService {
             }
    
             // delete older data:
-            var oldProductions = reportedProductionService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty());
+            // replace data within the exchange window only, older reported data is kept
+            var oldProductions = reportedProductionService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty())
+                .stream()
+                .filter(production -> isInExchangeWindow(production, window))
+                .toList();
             for (var oldProduction : oldProductions) {
                 reportedProductionService.delete(oldProduction.getUuid());
             }
@@ -153,5 +163,26 @@ public class ProductionRequestApiService {
             errors.add(new RefreshError(List.of("System error: " + e.getMessage())));
             return new RefreshResult("System error occurred during processing", errors);
         }
+    }
+
+    static boolean isInExchangeWindow(Production production, DataExchangeWindow window) {
+        return window.contains(production.getEstimatedTimeOfCompletion());
+    }
+
+    private List<ReportedProduction> filterToExchangeWindow(List<ReportedProduction> received, DataExchangeWindow window, Partner partner, Material material) {
+        var inWindow = received.stream().filter(production -> isInExchangeWindow(production, window)).toList();
+        if (inWindow.size() < received.size()) {
+            log.info("Ignoring {} received production(s) outside of the data exchange window [{}, {}) from partner {} for material {}",
+                received.size() - inWindow.size(), window.start(), window.end(), partner.getBpnl(), material.getOwnMaterialNumber());
+        }
+        return inWindow;
+    }
+
+    private List<OwnProduction> findOwnProductionsInExchangeWindow(Material material, Partner partner) {
+        var window = dataExchangeWindowService.getCurrentWindow();
+        return ownProductionService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty())
+            .stream()
+            .filter(production -> isInExchangeWindow(production, window))
+            .toList();
     }
 }

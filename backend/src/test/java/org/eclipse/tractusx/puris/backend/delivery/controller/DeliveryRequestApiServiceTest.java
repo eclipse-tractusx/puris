@@ -21,11 +21,15 @@
 package org.eclipse.tractusx.puris.backend.delivery.controller;
 
 import lombok.extern.slf4j.Slf4j;
+
+import org.eclipse.tractusx.puris.backend.common.domain.model.DataExchangeWindow;
 import org.eclipse.tractusx.puris.backend.common.domain.model.measurement.ItemUnitEnumeration;
 import org.eclipse.tractusx.puris.backend.common.edc.logic.service.EdcAdapterService;
+import org.eclipse.tractusx.puris.backend.common.util.DataExchangeWindowService;
 import org.eclipse.tractusx.puris.backend.delivery.domain.model.EventTypeEnumeration;
 import org.eclipse.tractusx.puris.backend.delivery.domain.model.IncotermEnumeration;
 import org.eclipse.tractusx.puris.backend.delivery.domain.model.OwnDelivery;
+import org.eclipse.tractusx.puris.backend.delivery.domain.model.ReportedDelivery;
 import org.eclipse.tractusx.puris.backend.delivery.logic.adapter.DeliveryInformationSammMapper;
 import org.eclipse.tractusx.puris.backend.delivery.logic.service.DeliveryRequestApiService;
 import org.eclipse.tractusx.puris.backend.delivery.logic.service.OwnDeliveryService;
@@ -39,17 +43,27 @@ import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialServi
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.PartnerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.Spy;
 import org.mockito.stubbing.Answer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.*;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -73,6 +87,11 @@ public class DeliveryRequestApiServiceTest {
     private EdcAdapterService edcAdapterService;
     @Mock
     private DeliveryInformationSammMapper sammMapper;
+    @Mock
+    private ObjectMapper objectMapper;
+
+    @Spy
+    private DataExchangeWindowService dataExchangeWindowService = new DataExchangeWindowService(4, Clock.fixed(Instant.now(), ZoneOffset.UTC));
 
     private static final String MATERIAL_NUMBER_CX_CUSTOMER = UUID.randomUUID().toString();
     private static final String BPNL_CUSTOMER = "BPNL4444444444XX";
@@ -312,6 +331,133 @@ public class DeliveryRequestApiServiceTest {
         assertEquals(2, filteredDeliveries.size());
         // Responsibilities PARTIAL and CUSTOMER have been found, order IS relevant
         assertEquals(Arrays.asList(delivery, delivery2), filteredDeliveries);
+    }
+
+    @Test
+    void customerRequest_testHandleDeliverySubmodelRequest_onlyReturnsDeliveriesOverlappingWindow() {
+        // given
+        DataExchangeWindow window = dataExchangeWindowService.getCurrentWindow();
+        OwnDelivery arrivedLastWeek = getDelivery(window.start().minus(Duration.ofDays(10)), window.start().minus(Duration.ofDays(7)));
+        OwnDelivery inTransit = getDelivery(window.start().minus(Duration.ofDays(2)), window.start().plus(Duration.ofDays(1)));
+        OwnDelivery departsInWindowArrivesAfter = getDelivery(window.end().minus(Duration.ofDays(1)), window.end().plus(Duration.ofDays(10)));
+        OwnDelivery departsAfterWindow = getDelivery(window.end(), window.end().plus(Duration.ofDays(3)));
+
+        // partner buys only
+        MaterialPartnerRelation mpr = getMpr(CUSTOMER_PARTNER, false, true);
+
+        when(partnerService.findByBpnl(BPNL_CUSTOMER)).thenReturn(CUSTOMER_PARTNER);
+        when(materialService.findByMaterialNumberCx(MATERIAL_NUMBER_CX_CUSTOMER)).thenReturn(TEST_MATERIAL);
+        when(mprService.find(BPNL_CUSTOMER, TEST_MATERIAL.getOwnMaterialNumber())).thenReturn(mpr);
+        when(ownDeliveryService.findAllByFilters(
+            Optional.of(TEST_MATERIAL.getOwnMaterialNumber()),
+            Optional.empty(),
+            Optional.of(BPNL_CUSTOMER),
+            Optional.empty(),
+            Optional.empty()
+        )).thenReturn(List.of(arrivedLastWeek, inTransit, departsInWindowArrivesAfter, departsAfterWindow));
+
+        // when
+        deliveryRequestApiService.handleDeliverySubmodelRequest(BPNL_CUSTOMER, MATERIAL_NUMBER_CX_CUSTOMER);
+
+        // then
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<OwnDelivery>> captor = ArgumentCaptor.forClass(List.class);
+        verify(sammMapper).ownDeliveryToSamm(captor.capture(), eq(CUSTOMER_PARTNER), eq(TEST_MATERIAL));
+        assertEquals(List.of(inTransit, departsInWindowArrivesAfter), captor.getValue());
+    }
+
+    @Test
+    void customerRequest_testHandleDeliveryAnonymizedSubmodelRequest_onlyReturnsDeliveriesOverlappingWindow() {
+        // given
+        DataExchangeWindow window = dataExchangeWindowService.getCurrentWindow();
+        OwnDelivery arrivedLastWeek = getDelivery(window.start().minus(Duration.ofDays(10)), window.start().minus(Duration.ofDays(7)));
+        OwnDelivery inWindow = getDelivery(window.start().plus(Duration.ofDays(3)), window.start().plus(Duration.ofDays(5)));
+
+        MaterialPartnerRelation mpr = getMpr(CUSTOMER_PARTNER, false, true);
+
+        when(partnerService.findByBpnl(BPNL_CUSTOMER)).thenReturn(CUSTOMER_PARTNER);
+        when(materialService.findByMaterialNumberCx(MATERIAL_NUMBER_CX_CUSTOMER)).thenReturn(TEST_MATERIAL);
+        when(mprService.find(BPNL_CUSTOMER, TEST_MATERIAL.getOwnMaterialNumber())).thenReturn(mpr);
+        when(ownDeliveryService.findAllByFilters(
+            Optional.of(TEST_MATERIAL.getOwnMaterialNumber()),
+            Optional.empty(),
+            Optional.of(BPNL_CUSTOMER),
+            Optional.empty(),
+            Optional.empty()
+        )).thenReturn(List.of(arrivedLastWeek, inWindow));
+
+        // when
+        deliveryRequestApiService.handleDeliveryAnonymizedSubmodelRequest(BPNL_CUSTOMER, MATERIAL_NUMBER_CX_CUSTOMER, "contract-id");
+
+        // then
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<OwnDelivery>> captor = ArgumentCaptor.forClass(List.class);
+        verify(sammMapper).ownDeliveryToAnonymizedSamm(captor.capture(), eq(CUSTOMER_PARTNER), eq(TEST_MATERIAL), eq("contract-id"));
+        assertEquals(List.of(inWindow), captor.getValue());
+    }
+
+    @Test
+    void testDoReportedDeliveryRequest_onlyReplacesReportedDeliveriesWithinWindow() {
+        // given
+        DataExchangeWindow window = dataExchangeWindowService.getCurrentWindow();
+        ReportedDelivery oldArrived = getReportedDelivery(window.start().minus(Duration.ofDays(10)), window.start().minus(Duration.ofDays(7)));
+        ReportedDelivery oldInTransit = getReportedDelivery(window.start().minus(Duration.ofDays(2)), window.start().plus(Duration.ofDays(1)));
+        ReportedDelivery oldPlanned = getReportedDelivery(window.start().plus(Duration.ofDays(5)), window.start().plus(Duration.ofDays(7)));
+        ReportedDelivery newInTransit = getReportedDelivery(window.start().minus(Duration.ofDays(2)), window.start().plus(Duration.ofDays(2)));
+        // e.g. sent by a partner that does not restrict its data to the window yet
+        ReportedDelivery newArrived = getReportedDelivery(window.start().minus(Duration.ofDays(20)), window.start().minus(Duration.ofDays(15)));
+
+        MaterialPartnerRelation mpr = getMpr(SUPPLIER_PARTNER, true, false);
+        mpr.setPartnerCXNumber(MATERIAL_NUMBER_CX_SUPPLIER);
+
+        when(mprService.find(TEST_MATERIAL, SUPPLIER_PARTNER)).thenReturn(mpr);
+        when(sammMapper.sammToReportedDeliveries(any(), eq(SUPPLIER_PARTNER))).thenReturn(List.of(newInTransit, newArrived));
+        when(reportedDeliveryService.findAllByFilters(
+            Optional.of(TEST_MATERIAL.getOwnMaterialNumber()),
+            Optional.empty(),
+            Optional.of(BPNL_SUPPLIER),
+            Optional.empty(),
+            Optional.empty()
+        )).thenReturn(List.of(oldArrived, oldInTransit, oldPlanned));
+
+        // when
+        var result = deliveryRequestApiService.doReportedDeliveryRequest(SUPPLIER_PARTNER, TEST_MATERIAL);
+
+        // then
+        assertTrue(result.getErrors().isEmpty());
+        verify(reportedDeliveryService).delete(oldInTransit.getUuid());
+        verify(reportedDeliveryService).delete(oldPlanned.getUuid());
+        verify(reportedDeliveryService, never()).delete(oldArrived.getUuid());
+
+        ArgumentCaptor<ReportedDelivery> captor = ArgumentCaptor.forClass(ReportedDelivery.class);
+        verify(reportedDeliveryService, times(1)).create(captor.capture());
+        assertEquals(newInTransit.getUuid(), captor.getValue().getUuid());
+    }
+
+    private OwnDelivery getDelivery(Instant departure, Instant arrival) {
+        OwnDelivery delivery = getDelivery();
+        delivery.setUuid(UUID.randomUUID());
+        delivery.setDateOfDeparture(Date.from(departure));
+        delivery.setDateOfArrival(Date.from(arrival));
+        return delivery;
+    }
+
+    private ReportedDelivery getReportedDelivery(Instant departure, Instant arrival) {
+        return ReportedDelivery.builder()
+            .uuid(UUID.randomUUID())
+            .material(TEST_MATERIAL)
+            .partner(SUPPLIER_PARTNER)
+            .originBpns(BPNS_SUPPLIER)
+            .originBpna(BPNA_SUPPLIER)
+            .departureType(EventTypeEnumeration.ESTIMATED_DEPARTURE)
+            .dateOfDeparture(Date.from(departure))
+            .destinationBpns(BPNS_CUSTOMER)
+            .destinationBpna(BPNA_CUSTOMER)
+            .arrivalType(EventTypeEnumeration.ESTIMATED_ARRIVAL)
+            .dateOfArrival(Date.from(arrival))
+            .measurementUnit(ItemUnitEnumeration.UNIT_PIECE)
+            .quantity(200)
+            .build();
     }
 
     private OwnDelivery getDelivery() {

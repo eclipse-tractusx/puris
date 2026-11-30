@@ -24,8 +24,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.tractusx.puris.backend.common.edc.domain.model.AssetType;
 import org.eclipse.tractusx.puris.backend.common.edc.logic.service.EdcAdapterService;
+import org.eclipse.tractusx.puris.backend.common.util.DataExchangeWindowService;
+import org.eclipse.tractusx.puris.backend.delivery.domain.model.Delivery;
 import org.eclipse.tractusx.puris.backend.delivery.domain.model.DeliveryResponsibilityEnumeration;
 import org.eclipse.tractusx.puris.backend.delivery.domain.model.OwnDelivery;
+import org.eclipse.tractusx.puris.backend.delivery.domain.model.ReportedDelivery;
 import org.eclipse.tractusx.puris.backend.delivery.logic.adapter.DeliveryInformationSammMapper;
 import org.eclipse.tractusx.puris.backend.delivery.logic.dto.anonymizeddeliverysamm.DeliveryInformationAnonymized;
 import org.eclipse.tractusx.puris.backend.delivery.logic.dto.deliverysamm.DeliveryInformation;
@@ -37,6 +40,7 @@ import org.eclipse.tractusx.puris.backend.masterdata.domain.model.RefreshResult;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.PartnerService;
+import org.eclipse.tractusx.puris.backend.common.domain.model.DataExchangeWindow;
 import org.eclipse.tractusx.puris.backend.common.domain.model.DirectionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -68,6 +72,8 @@ public class DeliveryRequestApiService {
     private DeliveryInformationSammMapper sammMapper;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private DataExchangeWindowService dataExchangeWindowService;
 
     public DeliveryInformation handleDeliverySubmodelRequest(String bpnl, String materialNumberCx) {
         Partner partner = partnerService.findByBpnl(bpnl);
@@ -158,12 +164,15 @@ public class DeliveryRequestApiService {
             return null;
         }
 
+        var window = dataExchangeWindowService.getCurrentWindow();
         List<OwnDelivery> currentDeliveries = ownDeliveryService.findAllByFilters(
             Optional.of(material.getOwnMaterialNumber()),
             Optional.empty(),
             Optional.of(partner.getBpnl()),
             Optional.empty(),
-            Optional.empty());
+            Optional.empty()).stream()
+            .filter(demand -> isInExchangeWindow(demand, window))
+            .toList();
 
         log.debug(
             "Found '{}' deliveries for material number cx '{}' for partner with bpnl '{}' asking in role '{}'.",
@@ -186,7 +195,8 @@ public class DeliveryRequestApiService {
             var direction = material.isMaterialFlag() ? DirectionEnum.OUTBOUND : DirectionEnum.INBOUND;
             var data = edcAdapterService.doSubmodelRequest(AssetType.DELIVERY_SUBMODEL, mpr, direction, 1);
             var samm = objectMapper.treeToValue(data, DeliveryInformation.class);
-            var deliveries = sammMapper.sammToReportedDeliveries(samm, partner);
+            var window = dataExchangeWindowService.getCurrentWindow();
+            var deliveries = filterToExchangeWindow(sammMapper.sammToReportedDeliveries(samm, partner), window, partner, material);
             for (var delivery : deliveries) {
                 var deliveryPartner = delivery.getPartner();
                 var deliveryMaterial = delivery.getMaterial();
@@ -212,8 +222,11 @@ public class DeliveryRequestApiService {
                 return new RefreshResult("Validation failed for reported deliveries", errors);
             }
    
-            // delete older data:
-            var oldDeliveries = reportedDeliveryService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.empty(), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty());
+            // replace data within the exchange window only, older reported data is kept
+            var oldDeliveries = reportedDeliveryService.findAllByFilters(Optional.of(material.getOwnMaterialNumber()), Optional.empty(), Optional.of(partner.getBpnl()), Optional.empty(), Optional.empty())
+                .stream()
+                .filter(delivery -> isInExchangeWindow(delivery, window))
+                .toList();
             for (var oldDelivery : oldDeliveries) {
                 reportedDeliveryService.delete(oldDelivery.getUuid());
             }
@@ -263,5 +276,18 @@ public class DeliveryRequestApiService {
                     responsibility == DeliveryResponsibilityEnumeration.PARTIAL;
             }
         };
+    }
+
+    static boolean isInExchangeWindow(Delivery delivery, DataExchangeWindow window) {
+        return window.overlaps(delivery.getDateOfDeparture(), delivery.getDateOfArrival());
+    }
+
+    private List<ReportedDelivery> filterToExchangeWindow(List<ReportedDelivery> received, DataExchangeWindow window, Partner partner, Material material) {
+        var inWindow = received.stream().filter(delivery -> isInExchangeWindow(delivery, window)).toList();
+        if (inWindow.size() < received.size()) {
+            log.info("Ignoring {} received delivery outside of the data exchange window [{}, {}) from partner {} for material {}",
+                received.size() - inWindow.size(), window.start(), window.end(), partner.getBpnl(), material.getOwnMaterialNumber());
+        }
+        return inWindow;
     }
 }
