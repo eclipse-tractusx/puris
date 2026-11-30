@@ -581,7 +581,7 @@ backend:
     # Material entity.
     generatematerialcatenaxid: true
     dataexchangewindow:
-      # Length of the data exchange window in weeks. Received data is only replaced within this window, older received data is kept.
+      # -- Length of the data exchange window in weeks. Received data is only replaced within this window, older received data is kept.
       weeks: 4
     erpadapter:
       # -- Toggles usage of the ERP adapter
