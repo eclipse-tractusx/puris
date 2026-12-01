@@ -193,7 +193,7 @@ export const DemandCategoryCreationModal = ({
                                 label=""
                                 hiddenLabel
                                 placeholder="Pick a Day"
-                                locale="en"
+                                locale="de"
                                 inputFormat={DATE_INPUT_FORMAT}
                                 error={formError && !temporaryDemand?.day}
                                 readOnly={false}

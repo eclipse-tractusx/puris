@@ -38,6 +38,9 @@ const isValidTime = (time?: string) => {
     return parseInt(hours) >= 0 && parseInt(hours) <= 23 && parseInt(minutes) >= 0 && parseInt(minutes) <= 59;
 };
 
+const isSameDateTime = (a: Date | null, b: Date | null) =>
+    a === null || b === null ? a === b : new Date(a).getTime() === new Date(b).getTime();
+
 type DateTimeProps = {
     label: string;
     placeholder: string;
@@ -51,6 +54,14 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
     const [date, setDate] = useState<Date | null>(value ? new Date(value) : null);
     const [key, setKey] = useState(0);
     const timeRef = useRef<HTMLInputElement>(null);
+    // The value last reported to the parent. The parent passes it back in as `value`; that echo
+    // must not reset the inputs, otherwise a half-typed time (reported as null) wipes the picked
+    // date and what the user is typing.
+    const reportedRef = useRef<{ value: Date | null } | null>(null);
+    const report = (newValue: Date | null) => {
+        reportedRef.current = { value: newValue };
+        onValueChange(newValue);
+    };
     const handleTimeChange = () => {
         const time = timeRef.current?.value;
         if (isValidTime(time) && date) {
@@ -58,9 +69,9 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
             const newDate = new Date(date);
             newDate.setHours(parseInt(hours));
             newDate.setMinutes(parseInt(minutes));
-            onValueChange(newDate);
+            report(newDate);
         } else {
-            onValueChange(null);
+            report(null);
         }
     };
     const handleDateChange = (newDate: DateType) => {
@@ -71,15 +82,21 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
             const combinedDate = new Date(newDate);
             combinedDate.setHours(parseInt(hours));
             combinedDate.setMinutes(parseInt(minutes));
-            onValueChange(combinedDate);
+            report(combinedDate);
         } else if (newDate) {
-            onValueChange(new Date(newDate));
+            report(new Date(newDate));
         } else {
-            onValueChange(null);
+            report(null);
         }
     };
 
     useEffect(() => {
+        const reported = reportedRef.current;
+        reportedRef.current = null;
+        if (reported && isSameDateTime(reported.value, value)) {
+            // our own change coming back, the inputs already show it
+            return;
+        }
         if (value) {
             const d = new Date(value);
             setDate(d);
@@ -106,7 +123,7 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
                         <Datepicker
                             key={key}
                             {...props}
-                            locale="en"
+                            locale="de"
                             inputFormat={DATE_INPUT_FORMAT}
                             error={error}
                             defaultValue={date}
