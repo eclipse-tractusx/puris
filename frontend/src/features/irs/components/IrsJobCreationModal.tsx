@@ -33,9 +33,7 @@ import { Box, Button, Dialog, DialogTitle, Grid, Stack, Typography } from '@mui/
 import { useEffect, useMemo, useState } from 'react';
 import { getDemandAndCapacityNotification } from '@services/demand-capacity-notification';
 import { postIrsJob } from '@services/irs-service';
-import { formatDateTime } from '@util/date-format';
-
-const formatInstant = (value: string | null | undefined) => (value ? formatDateTime(value) : '-');
+import { formatInstant } from '@util/date-format';
 
 type Option = {
     id: string;

@@ -41,3 +41,14 @@ export const formatTime = (value: DateInput, options?: Intl.DateTimeFormatOption
 // e.g. 27/10/2026, 14:35:00
 export const formatDateTime = (value: DateInput, options?: Intl.DateTimeFormatOptions) =>
     new Date(value).toLocaleString(DISPLAY_LOCALE, options);
+
+// Like formatDate, but returns null when there is no value
+export const formatOptionalDate = (value?: DateInput | null, options?: Intl.DateTimeFormatOptions) =>
+    value ? formatDate(value, options) : null;
+
+// Like formatDateTime, but returns null when there is no value
+export const formatOptionalDateTime = (value?: DateInput | null, options?: Intl.DateTimeFormatOptions) =>
+    value ? formatDateTime(value, options) : null;
+
+// Date and time of an instant, or '-' when there is no value
+export const formatInstant = (value?: DateInput | null) => formatOptionalDateTime(value) ?? '-';

@@ -34,14 +34,12 @@ import { DataExchangeApproval } from '@models/types/data/data-exchange-approval'
 import { EFFECTS } from '@models/constants/effects';
 import { InfoButton } from '@components/ui/InfoButton';
 import { maxDate, minDate } from '@util/date-helpers';
-import { formatDate, formatDateTime } from '@util/date-format';
+import { formatDateTime, formatOptionalDate, formatOptionalDateTime } from '@util/date-format';
 
 type ReferencedNotificationCardProps = {
     notification: DemandCapacityNotification;
     partners: Partner[] | null;
 };
-
-const formatOptionalDate = (date?: string | Date | null) => date ? formatDate(date) : null;
 
 export const ReferencedNotificationCard = ({ notification, partners }: ReferencedNotificationCardProps) => {
     const rootCause = LEADING_ROOT_CAUSE.find((c) => c.key === notification.leadingRootCause)?.value ?? notification.leadingRootCause;
@@ -247,7 +245,7 @@ const DataExchangeRequestView = ({
             <Grid display="grid" item xs={12}><Divider flexItem /></Grid>
             <Grid display="grid" item xs={6}>
                 <FormLabel>Desired Start and End Time and Date</FormLabel>
-                <Typography variant="body2">{dataExchangeRequest.desiredStartDateTime ? formatDateTime(dataExchangeRequest.desiredStartDateTime) : ''} - {dataExchangeRequest.desiredEndDateTime ? formatDateTime(dataExchangeRequest.desiredEndDateTime) : ''}</Typography>
+                <Typography variant="body2">{formatOptionalDateTime(dataExchangeRequest.desiredStartDateTime) ?? ''} - {formatOptionalDateTime(dataExchangeRequest.desiredEndDateTime) ?? ''}</Typography>
             </Grid>
             <Grid display="grid" item xs={6}>
                 <FormLabel>Data Exchange Status</FormLabel>
