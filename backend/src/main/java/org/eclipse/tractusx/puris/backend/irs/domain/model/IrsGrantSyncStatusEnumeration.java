@@ -27,7 +27,8 @@ public enum IrsGrantSyncStatusEnumeration {
     PENDING("PENDING"),
     SYNCED("SYNCED"),
     DELETED("DELETED"),
-    OUT_OF_SYNC("OUT_OF_SYNC");
+    OUT_OF_SYNC("OUT_OF_SYNC"),
+    SCHEDULED("SCHEDULED");
 
     private final String value;
 

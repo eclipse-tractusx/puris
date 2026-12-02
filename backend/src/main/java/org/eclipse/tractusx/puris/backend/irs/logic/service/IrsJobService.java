@@ -166,6 +166,10 @@ public class IrsJobService {
 
     private void createJobsForRootGrants(List<IrsChainOpeningRootGrant> grants) {
         for (IrsChainOpeningRootGrant grant : grants) {
+			if (grant.getSyncStatus() == IrsGrantSyncStatusEnumeration.SCHEDULED) {
+                log.info("Root grant for globalAssetId {}, sourceDisruptionId {} is not valid yet. ", grant.getGlobalAssetId(), grant.getSourceDisruptionId(), grant.getValidFrom());
+                continue;
+            }
             try {
                 createAndSend(toIrsJob(grant));
             } catch (IllegalArgumentException e) {
@@ -193,6 +197,9 @@ public class IrsJobService {
         if (grant.getSyncStatus() == IrsGrantSyncStatusEnumeration.DELETED) {
             log.error("Could not create IRS job because root grant {} is deleted", rootGrantUuid);
             throw new IllegalArgumentException("Root grant is deleted and cannot be used for an IRS job.");
+        }
+		if (grant.getSyncStatus() == IrsGrantSyncStatusEnumeration.SCHEDULED) {
+            throw new IllegalArgumentException("Root grant is not valid yet and cannot be used for an IRS job before " + grant.getValidFrom() + ".");
         }
         return createAndSend(toIrsJob(grant));
     }

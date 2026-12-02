@@ -33,7 +33,7 @@ import { CRITICALITY, RequestedType } from '@models/constants/criticality';
 import { DataExchangeApproval } from '@models/types/data/data-exchange-approval';
 import { EFFECTS } from '@models/constants/effects';
 import { InfoButton } from '@components/ui/InfoButton';
-import { maxDate, minDate } from '@util/date-helpers';
+import { isInFuture, maxDate, minDate } from '@util/date-helpers';
 
 type ReferencedNotificationCardProps = {
     notification: DemandCapacityNotification;
@@ -112,10 +112,14 @@ export const getDataExchangeStatus = (dataExchangeRequest: DataExchangeRequest, 
         return { label: 'Expired', explanation: `The request has ended on ${new Date(dataExchangeRequest.desiredEndDateTime).toLocaleString()}`};
     }
     if (dataExchangeApproval) {
+        if (dataExchangeApproval.isFinalized === false) {
+           return { label: 'Approved, not finalized', explanation: 'The request has been approved, but one or more forwarded requests are pending approval.' };
+        }
+        if (isInFuture(dataExchangeRequest.desiredStartDateTime)) {
+            return { label: 'Approved, not yet valid', explanation: `The data exchange starts on ${new Date(dataExchangeRequest.desiredStartDateTime).toLocaleString()}` };
+        }
         if (dataExchangeApproval.isFinalized === true) {
             return { label: 'Approved, finalized', explanation: 'The request has been approved and finalized' };
-        } else if (dataExchangeApproval.isFinalized === false) {
-           return { label: 'Approved, not finalized', explanation: 'The request has been approved, but one or more forwarded requests are pending approval.' };
         }
         return { label: 'Approved', explanation: 'The request has been approved' };
     }

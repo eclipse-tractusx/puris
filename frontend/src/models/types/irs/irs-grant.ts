@@ -22,7 +22,7 @@ SPDX-License-Identifier: Apache-2.0
 Assisted-by: Claude Code Opus 5.5
 */
 
-export type IrsGrantSyncStatus = 'NOT_SYNCED' | 'PENDING' | 'SYNCED' | 'DELETED' | 'OUT_OF_SYNC';
+export type IrsGrantSyncStatus = 'NOT_SYNCED' | 'PENDING' | 'SYNCED' | 'DELETED' | 'OUT_OF_SYNC' | 'SCHEDULED';
 
 export type IrsChainOpeningGrant = {
     uuid: string;

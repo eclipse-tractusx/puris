@@ -905,6 +905,7 @@ components:
           - SYNCED
           - DELETED
           - OUT_OF_SYNC
+          - SCHEDULED
           maxItems: 50
           type: string
         uuid:

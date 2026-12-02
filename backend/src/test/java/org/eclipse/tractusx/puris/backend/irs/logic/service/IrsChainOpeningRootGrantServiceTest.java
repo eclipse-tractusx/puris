@@ -651,4 +651,115 @@ class IrsChainOpeningRootGrantServiceTest {
             .containsExactly(notificationUuid);
         assertThat(newParentGrant.getSyncStatus()).isEqualTo(IrsGrantSyncStatusEnumeration.NOT_SYNCED);
     }
+
+    @Test
+    void syncGrantsForNotification_WhenNotificationStartsInFuture_EvaluatesMaterialRelationAtItsStart() {
+        Instant futureStart = Date.from(Instant.now().plusSeconds(3 * 24 * 3600L)).toInstant();
+        ReportedDemandAndCapacityNotification notification = incomingReportedNotification();
+        notification.setStartDateOfEffect(Date.from(futureStart));
+        notification.setExpectedEndDateOfEffect(Date.from(futureStart.plusSeconds(7 * 24 * 3600L)));
+
+        // the relation only becomes valid tomorrow, i.e. after now but before the notification starts
+        MaterialRelation relation = childRelation();
+        relation.setValidFrom(Date.from(Instant.now().plusSeconds(24 * 3600L)));
+
+        when(variablesService.getOwnBpnl()).thenReturn(OWN_BPNL);
+        when(materialRelationService.findAllParents(CHILD_MATERIAL_NUMBER)).thenReturn(List.of(relation));
+        when(materialService.findByOwnMaterialNumber(PARENT_MATERIAL_NUMBER)).thenReturn(parentMaterial());
+        when(irsChainOpeningRootGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
+            OWN_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+
+        chainOpeningGrantService.syncGrantsForNotification(notification);
+
+        ArgumentCaptor<IrsChainOpeningRootGrant> captor = ArgumentCaptor.forClass(IrsChainOpeningRootGrant.class);
+        verify(irsChainOpeningRootGrantRepository, atLeastOnce()).save(captor.capture());
+        IrsChainOpeningRootGrant saved = captor.getValue();
+        assertThat(saved.getGlobalAssetId()).isEqualTo(GLOBAL_ASSET_ID);
+        assertThat(saved.getValidFrom()).isEqualTo(futureStart);
+        assertThat(saved.getSyncStatus()).isEqualTo(IrsGrantSyncStatusEnumeration.SCHEDULED);
+        verify(irsRequestQueueService, never()).enqueue(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void syncGrantsForNotification_WhenGrantIsScheduled_StaysScheduledForTheScheduler() {
+        // starts at VALID_FROM, i.e. in the past
+        ReportedDemandAndCapacityNotification notification = incomingReportedNotification();
+        Instant futureStart = Instant.now().plusSeconds(3 * 24 * 3600L);
+
+        IrsChainOpeningRootGrant existing = IrsChainOpeningRootGrant.builder()
+            .requesterBpn(OWN_BPNL)
+            .globalAssetId(GLOBAL_ASSET_ID)
+            .sourceDisruptionId(SOURCE_DISRUPTION_ID.toString())
+            .reportedNotifications(notificationsFor(new HashSet<>(Set.of("BPNLXXOTHERSUPPLIER"))))
+            .validFrom(futureStart)
+            .validTo(futureStart.plusSeconds(7 * 24 * 3600L))
+            .syncStatus(IrsGrantSyncStatusEnumeration.SCHEDULED)
+            .build();
+
+        when(variablesService.getOwnBpnl()).thenReturn(OWN_BPNL);
+        when(materialRelationService.findAllParents(CHILD_MATERIAL_NUMBER)).thenReturn(List.of(childRelation()));
+        when(materialService.findByOwnMaterialNumber(PARENT_MATERIAL_NUMBER)).thenReturn(parentMaterial());
+        when(irsChainOpeningRootGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
+            OWN_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.of(existing));
+
+        chainOpeningGrantService.syncGrantsForNotification(notification);
+
+        // validity moved back to the earlier start, but activation is left to the scheduler
+        assertThat(existing.getValidFrom()).isEqualTo(notification.getStartDateOfEffect().toInstant());
+        assertThat(existing.getSyncStatus()).isEqualTo(IrsGrantSyncStatusEnumeration.SCHEDULED);
+        verify(irsRequestQueueService, never()).enqueue(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createGrant_WhenGrantAndNotificationStartInFuture_EvaluatesAtValidFrom() {
+        Instant futureStart = Instant.now().plusSeconds(3 * 24 * 3600L);
+        IrsChainOpeningRootGrant grant = grant(Set.of());
+        grant.setValidFrom(futureStart);
+        grant.setValidTo(futureStart.plusSeconds(7 * 24 * 3600L));
+
+        ReportedDemandAndCapacityNotification notification = reportedNotificationAffectingChild();
+        notification.setStartDateOfEffect(Date.from(futureStart));
+
+        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID.toString());
+        IrsQueuedRequest queuedRequest = new IrsQueuedRequest();
+
+        when(irsRequestService.isEnabled()).thenReturn(true);
+        when(materialService.findByMaterialNumberCx(GLOBAL_ASSET_ID)).thenReturn(parentMaterial());
+        when(materialRelationService.resolveChildOwnMaterialNumbers(eq(PARENT_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
+        when(reportedNotificationRepository.findAllBySourceDisruptionId(SOURCE_DISRUPTION_ID)).thenReturn(List.of(notification));
+        when(irsRequestBodybuilder.buildGrantCreationRequestBody(grant)).thenReturn(body);
+        when(irsRequestQueueService.enqueue(any(), any(), any(), any(), any(), any())).thenReturn(queuedRequest);
+
+        IrsQueuedRequest result = chainOpeningGrantService.createOrUpdateGrant(grant);
+
+        assertThat(result).isEqualTo(queuedRequest);
+        // material relations are evaluated at the grant's start, not now
+        verify(materialRelationService, atLeastOnce()).resolveChildOwnMaterialNumbers(PARENT_MATERIAL_NUMBER, Date.from(futureStart));
+    }
+
+    @Test
+    void activateDueGrants_WhenScheduledGrantIsDue_EnqueuesCreationAndMarksPending() {
+        // VALID_FROM is in the past, so the grant is due
+        IrsChainOpeningRootGrant grant = grant(Set.of());
+        grant.setSyncStatus(IrsGrantSyncStatusEnumeration.SCHEDULED);
+        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID.toString());
+
+        when(irsChainOpeningRootGrantRepository.findAllBySyncStatusAndValidFromLessThanEqual(
+            eq(IrsGrantSyncStatusEnumeration.SCHEDULED), any())).thenReturn(List.of(grant));
+        when(irsRequestService.isEnabled()).thenReturn(true);
+        when(materialService.findByMaterialNumberCx(GLOBAL_ASSET_ID)).thenReturn(parentMaterial());
+        when(materialRelationService.resolveChildOwnMaterialNumbers(eq(PARENT_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
+        when(reportedNotificationRepository.findAllBySourceDisruptionId(SOURCE_DISRUPTION_ID))
+            .thenReturn(List.of(reportedNotificationAffectingChild()));
+        when(irsRequestBodybuilder.buildGrantCreationRequestBody(grant)).thenReturn(body);
+        when(irsRequestQueueService.enqueue(any(), any(), any(), any(), any(), any())).thenReturn(new IrsQueuedRequest());
+
+        List<IrsChainOpeningRootGrant> activated = chainOpeningGrantService.activateDueGrants(Instant.now());
+
+        assertThat(activated).containsExactly(grant);
+        assertThat(grant.getSyncStatus()).isEqualTo(IrsGrantSyncStatusEnumeration.PENDING);
+        // a scheduled grant does not exist at the IRS yet, so it is created
+        verify(irsRequestQueueService).enqueue(eq(IrsQueuedRequestMethodEnumeration.POST), eq(GRANTS_PATH), eq(body.toString()),
+            isNull(), eq(IrsQueuedRequestTypeEnumeration.CHAIN_OPENING_ROOT_GRANT_CREATE), eq(grant.getUuid()));
+    }
 }

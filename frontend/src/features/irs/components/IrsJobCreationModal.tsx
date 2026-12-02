@@ -57,7 +57,7 @@ export const IrsJobCreationModal = ({ open, rootGrants, materials, onClose, onSa
     const [isSaving, setIsSaving] = useState(false);
     const { notify } = useNotifications();
 
-    const grants = useMemo(() => rootGrants.filter((grant) => grant.syncStatus !== 'DELETED'), [rootGrants]);
+    const grants = useMemo(() => rootGrants.filter((grant) => grant.syncStatus !== 'DELETED' && grant.syncStatus !== 'SCHEDULED'), [rootGrants]);
     const grantHasNotification = (grant: IrsChainOpeningGrant, id: string) => !!grant.reportedNotificationIds?.includes(id);
 
     const materialOptions = useMemo<Option[]>(() => {
