@@ -18,6 +18,7 @@
  */
 package org.eclipse.tractusx.puris.backend.irs.logic.service;
 
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.domain.model.ReportedDemandAndCapacityNotification;
 import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.logic.service.DemandAndCapacityNotificationService;
 import org.eclipse.tractusx.puris.backend.irs.domain.model.IrsChainOpeningGrant;
+import org.eclipse.tractusx.puris.backend.irs.domain.model.IrsGrantSyncStatusEnumeration;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
 
 /**
@@ -116,5 +118,26 @@ final class IrsChainOpeningGrantSyncUtils {
 						+ "a child material of the grant's material.");
 			}
 		}
+	}
+
+	/** Evaluate at the grant's start if it lies in the future, otherwise now */
+	static Date evaluationTime(Instant validFrom, Date now) {
+		if (validFrom == null || !validFrom.isAfter(now.toInstant())) {
+			return now;
+		}
+		return Date.from(validFrom);
+	}
+
+	/**
+	 * Defers the sync if the grant is not valid yet and unknown to the IRS, or is already SCHEDULED
+	 */
+	static boolean deferUntilActivated(IrsChainOpeningGrant grant, Instant now) {
+		boolean alreadyScheduled = grant.getSyncStatus() == IrsGrantSyncStatusEnumeration.SCHEDULED;
+		boolean notYetValidAndUnknownToIrs = grant.isNotYetValid(now) && !grant.existsAtIrs();
+		if (!alreadyScheduled && !notYetValidAndUnknownToIrs) {
+			return false;
+		}
+		grant.setSyncStatus(IrsGrantSyncStatusEnumeration.SCHEDULED);
+		return true;
 	}
 }

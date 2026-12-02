@@ -28,6 +28,7 @@ import { EFFECTS } from '@models/constants/effects';
 import { STATUS } from '@models/constants/status';
 import { DataExchangeRequest } from '@models/types/data/data-exchange-request';
 import { InfoButton } from '@components/ui/InfoButton';
+import { isInFuture } from '@util/date-helpers';
 
 type CollapsibleDemandNotificationProps = {
     disruptionId: string;
@@ -78,6 +79,7 @@ const getSingleExchangeStatus = (
         : status('Approval Pending', () => onCreateApprovalClicked?.(request));
     if (request.desiredEndDateTime && new Date(request.desiredEndDateTime) < new Date()) return status('Expired', () => onViewApprovalClicked?.(request), 'text.disabled');
     if (request.dataExchangeApproval.isFinalized === false) return status('Approved, not finalized', () => onViewApprovalClicked?.(request), 'warning.main');
+    if (isInFuture(request.desiredStartDateTime)) return status('Approved, not yet valid', () => onViewApprovalClicked?.(request), 'info.main');
     return status('Approved', () => onViewApprovalClicked?.(request), 'success.main');
 };
  

@@ -59,3 +59,4 @@ export function incrementDate(date: Date, days: number) {
 
 export const maxDate = (a: Date, b: Date) => (a < b ? b : a);
 export const minDate = (a: Date, b: Date) => (a < b ? a : b);
+export const isInFuture = (date: Date | string | null | undefined) => !!date && new Date(date) > new Date();

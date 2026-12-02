@@ -18,11 +18,13 @@
  */
 package org.eclipse.tractusx.puris.backend.irs.domain.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.eclipse.tractusx.puris.backend.irs.domain.model.IrsChainOpeningRootGrant;
+import org.eclipse.tractusx.puris.backend.irs.domain.model.IrsGrantSyncStatusEnumeration;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface IrsChainOpeningRootGrantRepository extends JpaRepository<IrsChainOpeningRootGrant, UUID> {
@@ -31,5 +33,7 @@ public interface IrsChainOpeningRootGrantRepository extends JpaRepository<IrsCha
 		String requesterBpn, String globalAssetId, String sourceDisruptionId);
 
 	List<IrsChainOpeningRootGrant> findAllByReportedNotifications_Uuid(UUID notificationUuid);
+
+	List<IrsChainOpeningRootGrant> findAllBySyncStatusAndValidFromLessThanEqual(IrsGrantSyncStatusEnumeration syncStatus, Instant validFrom);
 
 }

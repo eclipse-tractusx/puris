@@ -126,7 +126,11 @@ public abstract class IrsChainOpeningGrant {
 	 * gone) mean it does not currently exist there; every other status means it does (or very
 	 * recently did).
 	 */
-	public boolean existsAtIrs() {
-		return syncStatus != null && syncStatus != IrsGrantSyncStatusEnumeration.NOT_SYNCED && syncStatus != IrsGrantSyncStatusEnumeration.DELETED;
+		public boolean existsAtIrs() {
+		return syncStatus != null && syncStatus != IrsGrantSyncStatusEnumeration.NOT_SYNCED && syncStatus != IrsGrantSyncStatusEnumeration.DELETED && syncStatus != IrsGrantSyncStatusEnumeration.SCHEDULED;
+	}
+
+	public boolean isNotYetValid(Instant now) {
+		return validFrom != null && validFrom.isAfter(now);
 	}
 }

@@ -18,6 +18,7 @@
  */
 package org.eclipse.tractusx.puris.backend.irs.logic.service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
@@ -142,6 +143,25 @@ public class IrsChainOpeningPartnerGrantService {
 
 	public List<IrsChainOpeningPartnerGrant> findAll() {
 		return irsChainOpeningPartnerGrantRepository.findAll();
+	}
+
+	public List<IrsChainOpeningPartnerGrant> activateDueGrants(Instant now) {
+		List<IrsChainOpeningPartnerGrant> activated = new ArrayList<>();
+		for (IrsChainOpeningPartnerGrant grant : irsChainOpeningPartnerGrantRepository.findAllBySyncStatusAndValidFromLessThanEqual(IrsGrantSyncStatusEnumeration.SCHEDULED, now)) {
+			try {
+				IrsQueuedRequest queuedRequest = createOrUpdateGrant(grant);
+				if (queuedRequest == null) {
+					continue;
+				}
+				grant.setSyncStatus(IrsGrantSyncStatusEnumeration.PENDING);
+				activated.add(grant);
+			} catch (IllegalArgumentException e) {
+				log.error("Failed to activate chain opening grant for requesterBpn {}, globalAssetId {}, sourceDisruptionId {}", grant.getRequesterBpn(), grant.getGlobalAssetId(), grant.getSourceDisruptionId(), e);
+				grant.setSyncStatus(IrsGrantSyncStatusEnumeration.OUT_OF_SYNC);
+			}
+			irsChainOpeningPartnerGrantRepository.save(grant);
+		}
+		return activated;
 	}
 
 	/**
@@ -320,9 +340,10 @@ public class IrsChainOpeningPartnerGrantService {
 				.build();
 		}
 
-		Set<String> childMaterialNumbers = materialRelationService.resolveChildOwnMaterialNumbers(material.getOwnMaterialNumber(), now);
+		Date evaluationTime = IrsChainOpeningGrantSyncUtils.evaluationTime(grant.getValidFrom(), now);
+		Set<String> childMaterialNumbers = materialRelationService.resolveChildOwnMaterialNumbers(material.getOwnMaterialNumber(), evaluationTime);
 		Set<ReportedDemandAndCapacityNotification> candidateNotifications =
-			resolveCandidateNotifications(triggeringRequests, childMaterialNumbers, now);
+			resolveCandidateNotifications(triggeringRequests, childMaterialNumbers, evaluationTime);
 
 		boolean changed = IrsChainOpeningGrantSyncUtils.reconcile(grant, candidateNotifications);
 
@@ -331,6 +352,12 @@ public class IrsChainOpeningPartnerGrantService {
 		}
 
 		IrsChainOpeningPartnerGrant saved = irsChainOpeningPartnerGrantRepository.save(grant);
+
+		if (IrsChainOpeningGrantSyncUtils.deferUntilActivated(saved, now.toInstant())) {
+			log.info("Chain opening grant for requesterBpn {}, globalAssetId {}, sourceDisruptionId {} is valid from {}. Sync is deferred until it is activated.", requesterBpn, globalAssetId, sourceDisruptionId, saved.getValidFrom());
+			irsChainOpeningPartnerGrantRepository.save(saved);
+			return;
+		}
 
 		try {
 			IrsQueuedRequest queuedRequest = createOrUpdateGrant(saved);
@@ -353,6 +380,11 @@ public class IrsChainOpeningPartnerGrantService {
 	 */
 	private void tearDownGrant(IrsChainOpeningPartnerGrant grant) {
 		grant.getReportedNotifications().clear();
+		if (grant.getSyncStatus() == IrsGrantSyncStatusEnumeration.SCHEDULED) {
+			grant.setSyncStatus(IrsGrantSyncStatusEnumeration.DELETED);
+			irsChainOpeningPartnerGrantRepository.save(grant);
+			return;
+		}
 		IrsQueuedRequest queuedRequest = deleteGrant(grant);
 		if (queuedRequest != null) {
 			grant.setSyncStatus(IrsGrantSyncStatusEnumeration.PENDING);
@@ -390,7 +422,7 @@ public class IrsChainOpeningPartnerGrantService {
 	 * @throws IllegalArgumentException if the grant does not satisfy the applicable conditions
 	 */
 	private void assertGrantEligible(IrsChainOpeningPartnerGrant grant) {
-		Date now = new Date();
+		Date now = IrsChainOpeningGrantSyncUtils.evaluationTime(grant.getValidFrom(), new Date());
 		UUID sourceDisruptionId = UUID.fromString(grant.getSourceDisruptionId());
 
 		OwnDemandAndCapacityNotification matchingNotification = ownNotificationRepository
