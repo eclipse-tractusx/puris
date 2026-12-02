@@ -135,11 +135,7 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
                     <input
                         ref={timeRef}
                         className={`${error && !isValidTime(timeRef.current?.value) ? 'error' : ''}`}
-                        type="text"
-                        inputMode="numeric"
-                        placeholder="hh:mm"
-                        maxLength={5}
-                        size={5}
+                        type="time"
                         id={'time' + props.label.toLowerCase()}
                         name={'etoc' + props.label.toLowerCase()}
                         onChange={handleTimeChange}
