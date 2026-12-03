@@ -14,6 +14,7 @@ The **need for configuration updates** is **marked bold**
 
 
 ### Changed
+- Removed all files and references connected to ERP Adapter ([#1209](https://github.com/eclipse-tractusx/puris/pull/1209))
 
 
 ### Fixes

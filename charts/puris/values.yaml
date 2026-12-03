@@ -204,7 +204,6 @@ frontend:
     # -- The endpoint for triggering an update of your product stocks on your partners side
     endpointUpdateReportedProductStocks: stockView/update-reported-product-stocks?ownMaterialNumber=
     # -- The endpoint for scheduling an update of erp data (currently only stock supported)
-    endpointErpScheduleUpdate: erp-adapter/trigger
     # -- The endpoint for getting root grants from the IRS adapter
     endpointIrsRootGrants: irs/root-grants
     # -- The endpoint for getting partner grants from the IRS adapter
@@ -637,7 +636,6 @@ backend:
           cron: "0 0 4 * * *"
           # -- number of days after which the old batch runs are removed
           retentiondays: 30
-
 
   # -- Extra environment variables that will be passed onto the backend deployment pods
   env: {}
