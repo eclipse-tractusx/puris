@@ -34,7 +34,7 @@ import { LabelledAutoComplete } from '@components/ui/LabelledAutoComplete';
 import { GridItem } from '@components/ui/GridItem';
 import { useSites } from '@hooks/useSites';
 import { useNotifications } from '@contexts/notificationContext';
-import { DirectionType } from '@models/types/erp/directionType';
+import { DirectionType } from '@models/types/data/directionType';
 import { Site } from '@models/types/edc/site';
 import { ConfirmUpdateDialog, ConfirmUpdateHandle } from './UpdateModal';
 import { UUID } from 'crypto';
@@ -269,7 +269,6 @@ export const DeliveryCreationModal = ({
                             <DateTime
                                 label="Departure Time*"
                                 placeholder="Pick Departure Date"
-                                locale="de"
                                 error={
                                     formError &&
                                     (!temporaryDelivery.dateOfDeparture ||
@@ -287,7 +286,6 @@ export const DeliveryCreationModal = ({
                             <DateTime
                                 label="Arrival Time*"
                                 placeholder="Pick Arrival Date"
-                                locale="de"
                                 error={
                                     formError &&
                                     (!temporaryDelivery?.dateOfArrival ||

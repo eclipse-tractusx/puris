@@ -204,7 +204,14 @@ frontend:
     # -- The endpoint for triggering an update of your product stocks on your partners side
     endpointUpdateReportedProductStocks: stockView/update-reported-product-stocks?ownMaterialNumber=
     # -- The endpoint for scheduling an update of erp data (currently only stock supported)
-    endpointErpScheduleUpdate: erp-adapter/trigger
+    # -- The endpoint for getting root grants from the IRS adapter
+    endpointIrsRootGrants: irs/root-grants
+    # -- The endpoint for getting partner grants from the IRS adapter
+    endpointIrsPartnerGrants: irs/partner-grants
+    # -- The endpoint for getting jobs from the IRS adapter
+    endpointIrsJobs: irs/jobs
+    # -- The endpoint for getting queued requests from the IRS adapter
+    endpointIrsRequests: irs/requests
     # -- The endpoint for partner information
     endpointPartners: partners
     # -- The endpoint for the demand submodel
@@ -500,12 +507,21 @@ backend:
     singlelevelbomasplannedsubmodel:
       # -- Asset ID for SingleLevelBomAsPlannedSubmodel API
       apiassetid: singlelevelbomasplannedsubmodel-api-asset
+    singlelevelusageasplannedsubmodel:
+      # -- Asset ID for SingleLevelUsageAsPlannedSubmodel API
+      apiassetid: singlelevelusageasplannedsubmodel-api-asset
     notification:
       # -- Asset ID for Notification API
       apiassetid: notification-api-asset
     dataexchangerequestapi:
       # -- Asset ID for Data Exchange Request API
       apiassetid: dataexchangerequestapi-api-asset
+    irsrecursivenotification:
+      # -- Asset ID for IRS Recursive Notification API
+      apiassetid: irsrecursivenotification-api-asset
+    digitaltwineventapi:
+      # -- Asset ID for Digital Twin Event API
+      apiassetid: digitaltwineventapi-api-asset
     frameworkagreement:
       # -- The name of the framework agreement. Starting with Uppercase and using CamelCase.
       credential: DataExchangeGovernance
@@ -583,6 +599,8 @@ backend:
     irsadapter:
       # -- Toggles usage of the IRS adapter
       enabled: false
+      # -- Registers the EDC asset for the IRS recursive notification API, so that IRS instances of all Catena-X members can send recursive requests to your IRS.
+      registerasset: true
       # -- Base URL of the external IRS service. Must contain protocol (http/https).
       url: https://my-irs-url:8080
       # -- Header key used for IRS API authentication.
@@ -618,7 +636,6 @@ backend:
           cron: "0 0 4 * * *"
           # -- number of days after which the old batch runs are removed
           retentiondays: 30
-
 
   # -- Extra environment variables that will be passed onto the backend deployment pods
   env: {}
