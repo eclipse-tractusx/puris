@@ -115,17 +115,24 @@ public class SecurityConfig {
                         "/data-exchange-request/**",
                         "/data-exchange-approval/**",
                         "/demand-and-capacity-notification/**",
+                        "/digital-twin-events/**",
                         "/aggregated-data/**",
                         "/planned-production/**",
                         "/material-demand/**",
                         "/delivery-information/**",
                         "/days-of-supply/**",
                         "/single-level-bom-as-planned/**",
+                        "/single-level-usage-as-planned/**",
                         "/edc/**",
+                        "/erp-adapter/**",
+                        "/irs/root-grants/**",
+                        "/irs/partner-grants/**",
+                        "/irs/requests/**",
                         "/parttypeinformation/**",
                         "/files/**",
                         "/batch/**",
-                        "/material-relations/**"
+                        "/material-relations/**",
+                        "/irs/jobs/**"
                     )
                     .authenticated()
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/health/**").permitAll()

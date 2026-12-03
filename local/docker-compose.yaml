@@ -44,6 +44,11 @@ services:
       - ENDPOINT_REPORTED_PRODUCT_STOCKS=stockView/reported-product-stocks?ownMaterialNumber=
       - ENDPOINT_UPDATE_REPORTED_MATERIAL_STOCKS=stockView/update-reported-material-stocks?ownMaterialNumber=
       - ENDPOINT_UPDATE_REPORTED_PRODUCT_STOCKS=stockView/update-reported-product-stocks?ownMaterialNumber=
+      - ENDPOINT_IRS_ROOT_GRANTS=irs/root-grants
+      - ENDPOINT_IRS_PARTNER_GRANTS=irs/partner-grants
+      - ENDPOINT_IRS_JOBS=irs/jobs
+      - ENDPOINT_IRS_REQUESTS=irs/requests
+      - IRS_ADAPTER_ENABLED=true
       - ENDPOINT_PARTNER=partners
       - ENDPOINT_DEMAND=demand
       - ENDPOINT_PRODUCTION=production
@@ -176,8 +181,6 @@ services:
     environment:
       edc.iam.trusted-issuer.portal.id: did:web:wallet:BPNL000000000000
       # Default: DSP 1.0 with ssi-dim-wallet-stub
-      # Backup: DSP 0.8 with mock-util-iam
-      # edc.dcp.v08.forced: true
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://edc-customer-control-plane:8180/api/check/health"]
       interval: 6s
@@ -362,8 +365,6 @@ services:
     environment:
       edc.iam.trusted-issuer.portal.id: did:web:wallet:BPNL000000000000
       # Default: DSP 1.0 with ssi-dim-wallet-stub
-      # Backup: DSP 0.8 with mock-util-iam
-      # edc.dcp.v08.forced: true
     networks:
       - miw-net
     extra_hosts:

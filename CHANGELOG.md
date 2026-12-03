@@ -13,7 +13,20 @@ The **need for configuration updates** is **marked bold**
 
 ## Added
 
-- /
+- Added IRS Adapter View
+  - Added Irs jobs controller for getting all jobs and unit tests for the same ([#1250](https://github.com/eclipse-tractusx/puris/pull/1250))
+  - Added controller for irs queue requests ([#1251](https://github.com/eclipse-tractusx/puris/pull/1251))
+  - Added controller for irs root and partner grants ([#1252](https://github.com/eclipse-tractusx/puris/pull/1252))
+  - Added new sidebar item "IRS Integration" with four data tables for root grants, partner grants, jobs and requests ([#1261](https://github.com/eclipse-tractusx/puris/pull/1261))
+  - Added actions inside of the "IRS Integration" for adding new jobs and retrying failed requests ([#1266](https://github.com/eclipse-tractusx/puris/pull/1266))
+  - Added documentation for configuring and using IRS adapter ([#1273](https://github.com/eclipse-tractusx/puris/pull/1273))
+- Added initial DigitalTwinEventAPI Implementation
+  - Added EDC asset and endpoint for DigitalTwinEventAPI ([#1260](https://github.com/eclipse-tractusx/puris/pull/1260))
+  - Added logic for connect to child notifications ([#1267](https://github.com/eclipse-tractusx/puris/pull/1267))
+  - Added SingleLevelUsageAsPlanned SAMM and asset implementation ([#1268](https://github.com/eclipse-tractusx/puris/pull/1268))
+  - Added bruno tests and unit test for Connect to Child feature ([#1270](https://github.com/eclipse-tractusx/puris/pull/1270))
+  - Added bruno tests for SingleLevelUsageAsPlanned ([#1274](https://github.com/eclipse-tractusx/puris/pull/1274))
+  - Added Automatic IRS Contract Offering ([#1279](https://github.com/eclipse-tractusx/puris/pull/1279))
 
 ### Changed
 
@@ -21,12 +34,16 @@ The **need for configuration updates** is **marked bold**
 - Update running of bruno collection tests ([#1219](https://github.com/eclipse-tractusx/puris/pull/1219))
 - Removed DashboardView and StockView because they are not used anymore ([#1217](https://github.com/eclipse-tractusx/puris/pull/1217))
 - Update misleading global asset id in materials table and add EDC URL do partners table and global asset ID to MPR table ([#1248](https://github.com/eclipse-tractusx/puris/pull/1248))
+- Updated aggregated data handling to replace previous results for the same source disruption ([#1280](https://github.com/eclipse-tractusx/puris/pull/1280)).
+- Removed unused local mock-util-service (iam-mock); local setup uses ssi-dim-wallet-stub only. ([#1283](https://github.com/eclipse-tractusx/puris/pull/1283))
 
 ### Fixes
 
 - Fixed master data material relations showing always the same, most recent entry in the table ([#1235](https://github.com/eclipse-tractusx/puris/pull/1235))
 - Fix and allow multiple valid contracts to exist for an asset negotiation ([#1247](https://github.com/eclipse-tractusx/puris/pull/1247))
 - Allow creating Root Data Exchange Request for notification with forwarded requests ([#1249](https://github.com/eclipse-tractusx/puris/pull/1249))
+- Fix grant sync failing when second approval with the same notification reference arrives ([#1271](https://github.com/eclipse-tractusx/puris/pull/1271))
+- Fix multiple customers now use the same partner material number instead of registering duplicates ([#1272](https://github.com/eclipse-tractusx/puris/pull/1272))
 
 ### Version Bumps
 
