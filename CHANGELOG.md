@@ -4,6 +4,75 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## v6.4.0
+
+The following Changelog lists the changes. Please refer to the [documentation](docs/README.md) for configuration needs and understanding the concept changes.
+
+The **need for configuration updates** is **marked bold**
+
+## Added
+
+
+### Changed
+- Removed all files and references connected to ERP Adapter ([#1209](https://github.com/eclipse-tractusx/puris/pull/1209))
+
+
+### Fixes
+- Fix different locale and date time format across the application and make it en-GB everywhere ([#1287](https://github.com/eclipse-tractusx/puris/pull/1287))
+
+
+### Version Bumps
+
+- /
+
+### Known Knowns
+
+#### Running With Shared DTR and EDC
+
+PURIS FOSS may not be run on a shared DTR and EDC with full scope. See [Admin Guide](docs/admin/Admin_Guide.md#running-the-puris-foss-application-on-shared-enablement-services) for more information of possible scenarios.
+
+#### Limitations to anonymized submodels
+
+Currently, the anonymized submodels are limited to single customer scenarios, where each Digital Twin is exclusive to one partner.
+
+#### Upgradeability
+
+Data base migrations are performed but assets.
+
+#### Data Sovereignty
+
+For productive use the following enhancements are encouraged
+
+- User FrontEnd available: Role Company Admin is able to query catalogue and see negotiations and transfers But company rules / policies need to be configured upfront in backend (via postman) to enable automatic contract negotiations, responsibility lies with Company Admin role  
+  --> add section in the User Manual describing this and the (legal) importance and responsibility behind defining these rules
+- Currently only one standard policy per reg. connector / customer instance is supported (more precisely one for DTR, one for all submodels), negotiation happens automatically based on this  
+  --> enhance option to select partner and define specific policies (to be planned in context of BPDM Integration)  
+  --> UI for specific configuration by dedicated role (e.g. Comp Admin) and more flexible policy configuration (withoutv code changes) is needed
+- As a non-Admin user I do not have ability to view policies in detail  
+  --> transparency for users when interacting with and requesting / consuming data via dashboard / views on underlying usage policies to be enhanced
+- ContractReference Constraint or configuration of policies specific to one partner only has notnot implemented  
+  --> clarification of potential reference to "PURIS standard contract" and enabling of ContractReference for 24.08.
+- unclear meaning of different stati in negotations  
+  --> add view of successfull contract agreeements wrt which data have been closed
+- current logging only done on info level  
+  --> enhance logging of policies (currently only available at debug level)
+- in case of non-matching policies (tested in various scenarios) no negotiation takes place  
+  --> enhance visualization or specific Error message to user
+- no validation of the Schema "profile": "cx-policy:profile2405" (required to ensure interop with other PURIS apps)
+
+#### Styleguide
+
+##### Overall
+
+- Brief description at the top of each page describing content would be nice for better user experience.
+
+##### Catalog
+
+- No action possible -> unclear to user when and how user will consume an offer
+
+##### Negotiations
+
+- Add filters for transparency (bpnl, state)
 
 ## v6.3.0
 
@@ -11,7 +80,7 @@ The following Changelog lists the changes. Please refer to the [documentation](d
 
 The **need for configuration updates** is **marked bold**
 
-## Added
+### Added
 
 - Added IRS Adapter View
   - Added Irs jobs controller for getting all jobs and unit tests for the same ([#1250](https://github.com/eclipse-tractusx/puris/pull/1250))
@@ -30,24 +99,27 @@ The **need for configuration updates** is **marked bold**
 
 ### Changed
 
-- Removed all files and references connected to ERP Adapter ([#1209](https://github.com/eclipse-tractusx/puris/pull/1209))
-- Update running of bruno collection tests ([#1219](https://github.com/eclipse-tractusx/puris/pull/1219))
+x- Update running of bruno collection tests ([#1219](https://github.com/eclipse-tractusx/puris/pull/1219))
 - Removed DashboardView and StockView because they are not used anymore ([#1217](https://github.com/eclipse-tractusx/puris/pull/1217))
 - Update misleading global asset id in materials table and add EDC URL do partners table and global asset ID to MPR table ([#1248](https://github.com/eclipse-tractusx/puris/pull/1248))
 - Updated aggregated data handling to replace previous results for the same source disruption ([#1280](https://github.com/eclipse-tractusx/puris/pull/1280)).
 - Removed unused local mock-util-service (iam-mock); local setup uses ssi-dim-wallet-stub only. ([#1283](https://github.com/eclipse-tractusx/puris/pull/1283))
+- Fix digest for frontend and backend dockerfile to latest available including fix for CVE-2026-114938 ([#1308](https://github.com/eclipse-tractusx/puris/pull/1308))
 
 ### Fixes
 
-- Fixed master data material relations showing always the same, most recent entry in the table ([#1235](https://github.com/eclipse-tractusx/puris/pull/1235))
 - Fix and allow multiple valid contracts to exist for an asset negotiation ([#1247](https://github.com/eclipse-tractusx/puris/pull/1247))
 - Allow creating Root Data Exchange Request for notification with forwarded requests ([#1249](https://github.com/eclipse-tractusx/puris/pull/1249))
 - Fix grant sync failing when second approval with the same notification reference arrives ([#1271](https://github.com/eclipse-tractusx/puris/pull/1271))
 - Fix multiple customers now use the same partner material number instead of registering duplicates ([#1272](https://github.com/eclipse-tractusx/puris/pull/1272))
 
+
 ### Version Bumps
 
-- /
+- bump org.bouncycastle:bcprov-jdk18on from 1.84 to 1.85
+- bump org.bouncycastle:bcpkix-jdk18on from 1.74 to 1.85
+- bump org.bouncycastle:bcutil-jdk18on from 1.74 to 1.85
+- bump frontend ngins from 1.31.7 to 1.31.9 due to migration of namespace addressing CVE-2026-123007 ([#1308](https://github.com/eclipse-tractusx/puris/pull/1308))
 
 ### Known Knowns
 
@@ -146,6 +218,7 @@ The **need for configuration updates** is **marked bold**.
 - Updated AggregatedMaterialDataNode and its children to allow for proper mapping of job data ([#1227](https://github.com/eclipse-tractusx/puris/pull/1227))
 - Ignore parent object when converting aggregated data nodes to json ([#1228](https://github.com/eclipse-tractusx/puris/pull/1228))
 - Handle partial IRS job failures gracefully ([#1234](https://github.com/eclipse-tractusx/puris/pull/1234))
+- Chart lint and test workflow can now push images to the local kind registry (Buildx configured for plain HTTP) ([#1325](https://github.com/eclipse-tractusx/puris/pull/1325))
 
 ### Version Bumps
 
