@@ -105,6 +105,7 @@ The **need for configuration updates** is **marked bold**
 - Updated aggregated data handling to replace previous results for the same source disruption ([#1280](https://github.com/eclipse-tractusx/puris/pull/1280)).
 - Removed unused local mock-util-service (iam-mock); local setup uses ssi-dim-wallet-stub only. ([#1283](https://github.com/eclipse-tractusx/puris/pull/1283))
 - Fix digest for frontend and backend dockerfile to latest available including fix for CVE-2026-114938 ([#1308](https://github.com/eclipse-tractusx/puris/pull/1308))
+- Updated backend dependencies to fix security vulnerabilities: Spring Boot 3.5.16, Keycloak 26.7.0, Keycloak policy enforcer 26.0.13, Jackson 2.21.9, Tomcat 10.1.62, Frontend image now upgrades Alpine packages during the build to pick up security fixes (libxml2) ([#1328](https://github.com/eclipse-tractusx/puris/pull/1328))
 
 ### Fixes
 
