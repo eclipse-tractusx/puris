@@ -15,6 +15,7 @@ The **need for configuration updates** is **marked bold**
 
 ### Changed
 - Removed all files and references connected to ERP Adapter ([#1209](https://github.com/eclipse-tractusx/puris/pull/1209))
+- Updated DemandAndCapacityNotification so it also supports UUIDs in URN format ([#1196](https://github.com/eclipse-tractusx/puris/pull/1196))
 
 
 ### Fixes

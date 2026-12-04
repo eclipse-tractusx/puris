@@ -70,7 +70,7 @@ public class IrsChainOpeningRootGrantControllerTest {
 
     private static final UUID NOTIFICATION_UUID = UUID.randomUUID();
  
-    private static final UUID NOTIFICATION_ID = UUID.randomUUID();
+    private static final String NOTIFICATION_ID = "urn:uuid:" + UUID.randomUUID();
  
     private static final String GLOBAL_ASSET_ID = "urn:uuid:48878d48-6f1d-47f5-8ded-a441d0d879df";
     private static final String SOURCE_DISRUPTION_ID = "b6f5c8b4-6d4a-4a9c-9a0e-6d2b4a1f0c33";
@@ -103,7 +103,7 @@ public class IrsChainOpeningRootGrantControllerTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$[0].validTo").value(VALID_TO.toString()))
             .andExpect(MockMvcResultMatchers.jsonPath("$[0].syncStatus").value("SYNCED"))
             .andExpect(MockMvcResultMatchers.jsonPath("$[0].allowedBpnlSet", Matchers.contains(SUPPLIER_BPNL)))
-            .andExpect(MockMvcResultMatchers.jsonPath("$[0].reportedNotificationIds", Matchers.contains(NOTIFICATION_ID.toString())));
+            .andExpect(MockMvcResultMatchers.jsonPath("$[0].reportedNotificationIds", Matchers.contains(NOTIFICATION_ID)));
  
         verify(irsChainOpeningRootGrantService).findAll();
     }
@@ -150,7 +150,7 @@ public class IrsChainOpeningRootGrantControllerTest {
             .build();
     }
  
-    private static ReportedDemandAndCapacityNotification notification(UUID uuid, UUID notificationId, String partnerBpnl) {
+    private static ReportedDemandAndCapacityNotification notification(UUID uuid, String notificationId, String partnerBpnl) {
         Partner partner = new Partner();
         partner.setBpnl(partnerBpnl);
  

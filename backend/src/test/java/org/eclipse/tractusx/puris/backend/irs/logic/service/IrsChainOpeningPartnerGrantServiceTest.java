@@ -79,7 +79,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
     private static final String OTHER_GLOBAL_ASSET_ID = "urn:uuid:00000000-0000-0000-0000-0000000000aa";
     private static final String PARTNER_BPNL = "BPNLXXCUSTOMERXX";
     private static final String SUPPLIER_BPNL = "BPNLXXSUPPLIERXX";
-    private static final UUID SOURCE_DISRUPTION_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final String SOURCE_DISRUPTION_ID = "11111111-1111-1111-1111-111111111111";
     private static final Instant VALID_FROM = Instant.now().minusSeconds(7 * 24 * 3600L);
     private static final Instant VALID_TO = Instant.now().plusSeconds(7 * 24 * 3600L);
 
@@ -209,7 +209,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
     private IrsChainOpeningPartnerGrant grant(Set<ReportedDemandAndCapacityNotification> notifications) {
         return IrsChainOpeningPartnerGrant.builder()
             .globalAssetId(GLOBAL_ASSET_ID)
-            .sourceDisruptionId(SOURCE_DISRUPTION_ID.toString())
+            .sourceDisruptionId(SOURCE_DISRUPTION_ID)
             .requesterBpn(PARTNER_BPNL)
             .reportedNotifications(notifications)
             .validFrom(VALID_FROM)
@@ -272,6 +272,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         when(irsRequestService.isEnabled()).thenReturn(true);
         when(ownNotificationRepository.findBySourceDisruptionIdAndPartnerBpnl(SOURCE_DISRUPTION_ID, PARTNER_BPNL)).thenReturn(List.of(matching));
         when(reportedDataExchangeRequestRepository.findAllByNotification_Uuid(matching.getUuid())).thenReturn(List.of());
+        when(reportedDataExchangeRequestRepository.findAllByNotification_Uuid(matching.getUuid())).thenReturn(List.of());
 
         assertThrows(IllegalArgumentException.class, () -> chainOpeningGrantService.createOrUpdateGrant(grant(Set.of())));
 
@@ -330,7 +331,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(upstreamApproval));
 
         IrsChainOpeningPartnerGrant grantToCreate = grant(new HashSet<>(Set.of(upstreamNotification)));
-        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID.toString());
+        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID);
         IrsQueuedRequest queuedRequest = new IrsQueuedRequest();
         when(irsRequestBodybuilder.buildGrantCreationRequestBody(grantToCreate)).thenReturn(body);
         when(irsRequestQueueService.enqueue(any(), any(), any(), any(), any(), any())).thenReturn(queuedRequest);
@@ -359,7 +360,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
 
         IrsChainOpeningPartnerGrant grantToCreate = grant(new HashSet<>(Set.of(upstreamNotification)));
         grantToCreate.setSyncStatus(IrsGrantSyncStatusEnumeration.SYNCED);
-        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID.toString());
+        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID);
         IrsQueuedRequest queuedRequest = new IrsQueuedRequest();
         when(irsRequestBodybuilder.buildGrantCreationRequestBody(grantToCreate)).thenReturn(body);
         when(irsRequestQueueService.enqueue(any(), any(), any(), any(), any(), any())).thenReturn(queuedRequest);
@@ -390,7 +391,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
 
         IrsChainOpeningPartnerGrant grantToCreate = grant(new HashSet<>(Set.of(upstreamNotification)));
         grantToCreate.setSyncStatus(IrsGrantSyncStatusEnumeration.DELETED);
-        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID.toString());
+        var body = objectMapper.createObjectNode().put("openingId", SOURCE_DISRUPTION_ID);
         IrsQueuedRequest queuedRequest = new IrsQueuedRequest();
         when(irsRequestBodybuilder.buildGrantCreationRequestBody(grantToCreate)).thenReturn(body);
         when(irsRequestQueueService.enqueue(any(), any(), any(), any(), any(), any())).thenReturn(queuedRequest);
@@ -412,9 +413,9 @@ class IrsChainOpeningPartnerGrantServiceTest {
         OwnDataExchangeApproval approval = sentApproval(triggering);
 
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, OTHER_GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, OTHER_GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OTHER_MATERIAL_NUMBER), any())).thenReturn(Set.of());
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of());
@@ -442,7 +443,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         ReportedDataExchangeApproval upstreamApproval = receivedApproval(forwarded);
 
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(upstreamApproval));
         when(irsRequestService.isEnabled()).thenReturn(false);
@@ -467,7 +468,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         ReportedDataExchangeApproval upstreamApproval = receivedApproval(forwarded);
 
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(upstreamApproval));
         when(irsRequestService.isEnabled()).thenReturn(false);
@@ -493,7 +494,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         ReportedDataExchangeApproval upstreamApproval = receivedApproval(forwarded);
 
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(upstreamApproval));
         when(irsRequestService.isEnabled()).thenReturn(false);
@@ -520,14 +521,14 @@ class IrsChainOpeningPartnerGrantServiceTest {
 
         IrsChainOpeningPartnerGrant existingGrant = IrsChainOpeningPartnerGrant.builder()
             .globalAssetId(GLOBAL_ASSET_ID)
-            .sourceDisruptionId(SOURCE_DISRUPTION_ID.toString())
+            .sourceDisruptionId(SOURCE_DISRUPTION_ID)
             .requesterBpn(PARTNER_BPNL)
             .reportedNotifications(new HashSet<>(Set.of(staleNotification)))
             .syncStatus(IrsGrantSyncStatusEnumeration.SYNCED)
             .build();
 
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.of(existingGrant));
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.of(existingGrant));
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(upstreamApproval));
         // Disabled during the re-push attempt so this test doesn't need full eligibility stubs - createGrant
@@ -555,7 +556,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
 
         when(ownDataExchangeApprovalService.findByDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(sentApproval);
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of());
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(receivedApproval));
         when(irsRequestService.isEnabled()).thenReturn(false);
@@ -597,7 +598,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         when(ownDataExchangeRequestRepository.findAllByNotification_Uuid(notificationUuid)).thenReturn(List.of(forwarded));
         when(ownDataExchangeApprovalService.findByDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(sentApproval);
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of(CHILD_MATERIAL_NUMBER));
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of(receivedApproval(forwarded)));
         // Disabled during the re-push attempt so this test doesn't need full eligibility stubs - createGrant
@@ -635,14 +636,14 @@ class IrsChainOpeningPartnerGrantServiceTest {
         ReportedDemandAndCapacityNotification existingNotification = reportedNotification(UUID.randomUUID(), SUPPLIER_BPNL, List.of());
         IrsChainOpeningPartnerGrant existingGrant = IrsChainOpeningPartnerGrant.builder()
             .globalAssetId(GLOBAL_ASSET_ID)
-            .sourceDisruptionId(SOURCE_DISRUPTION_ID.toString())
+            .sourceDisruptionId(SOURCE_DISRUPTION_ID)
             .requesterBpn(PARTNER_BPNL)
             .reportedNotifications(new HashSet<>(Set.of(existingNotification)))
             .syncStatus(IrsGrantSyncStatusEnumeration.SYNCED)
             .build();
 
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.of(existingGrant));
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.of(existingGrant));
         when(irsRequestService.isEnabled()).thenReturn(false);
 
         chainOpeningGrantService.onOwnNotificationUpdated(previous, updated);
@@ -662,7 +663,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         ReportedDemandAndCapacityNotification existingNotification = reportedNotification(UUID.randomUUID(), SUPPLIER_BPNL, List.of());
         IrsChainOpeningPartnerGrant removedGrant = IrsChainOpeningPartnerGrant.builder()
             .globalAssetId(OTHER_GLOBAL_ASSET_ID)
-            .sourceDisruptionId(SOURCE_DISRUPTION_ID.toString())
+            .sourceDisruptionId(SOURCE_DISRUPTION_ID)
             .requesterBpn(PARTNER_BPNL)
             .reportedNotifications(new HashSet<>(Set.of(existingNotification)))
             .syncStatus(IrsGrantSyncStatusEnumeration.SYNCED)
@@ -677,7 +678,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
 
         assertThat(removedGrant.getReportedNotifications()).isEmpty();
         verify(irsChainOpeningPartnerGrantRepository, never()).findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID);
     }
 
     @Test
@@ -690,10 +691,12 @@ class IrsChainOpeningPartnerGrantServiceTest {
         OwnDataExchangeApproval sentApproval = sentApproval(triggering);
 
         when(ownDataExchangeApprovalService.findAllByDataExchangeRequest_Notification_Uuid(notificationUuid)).thenReturn(List.of(sentApproval));
+        when(ownDataExchangeApprovalService.findAllByDataExchangeRequest_Notification_Uuid(notificationUuid)).thenReturn(List.of(sentApproval));
         when(materialService.findByMaterialNumberCx(GLOBAL_ASSET_ID)).thenReturn(grantMaterial());
         when(irsChainOpeningPartnerGrantRepository.findByRequesterBpnAndGlobalAssetIdAndSourceDisruptionId(
-            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID.toString())).thenReturn(Optional.empty());
+            PARTNER_BPNL, GLOBAL_ASSET_ID, SOURCE_DISRUPTION_ID)).thenReturn(Optional.empty());
         when(materialRelationService.resolveChildOwnMaterialNumbers(eq(OWN_MATERIAL_NUMBER), any())).thenReturn(Set.of());
+        when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of());
         when(reportedDataExchangeApprovalService.findAllByDataExchangeRequest_RelatedDataExchangeRequest_Uuid(triggering.getUuid())).thenReturn(List.of());
         when(irsRequestService.isEnabled()).thenReturn(false);
 
@@ -710,6 +713,7 @@ class IrsChainOpeningPartnerGrantServiceTest {
         OwnDemandAndCapacityNotification previous = ownNotification(notificationUuid, List.of());
         OwnDemandAndCapacityNotification updated = ownNotification(notificationUuid, List.of(grantMaterial()));
 
+        when(ownDataExchangeApprovalService.findAllByDataExchangeRequest_Notification_Uuid(notificationUuid)).thenReturn(List.of());
         when(ownDataExchangeApprovalService.findAllByDataExchangeRequest_Notification_Uuid(notificationUuid)).thenReturn(List.of());
 
         chainOpeningGrantService.onOwnNotificationUpdated(previous, updated);
