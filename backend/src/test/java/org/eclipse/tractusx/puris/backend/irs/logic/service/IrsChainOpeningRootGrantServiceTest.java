@@ -439,7 +439,7 @@ class IrsChainOpeningRootGrantServiceTest {
 
         assertThat(saved.getRequesterBpn()).isEqualTo(OWN_BPNL);
         assertThat(saved.getGlobalAssetId()).isEqualTo(GLOBAL_ASSET_ID);
-        assertThat(saved.getSourceDisruptionId()).isEqualTo(SOURCE_DISRUPTION_ID);
+        assertThat(saved.getSourceDisruptionId()).isEqualTo(SOURCE_DISRUPTION_ID.toString());
         assertThat(saved.getAllowedBpnlSet()).containsExactly(ALLOWED_BPNL);
         assertThat(saved.getSyncStatus()).isEqualTo(IrsGrantSyncStatusEnumeration.NOT_SYNCED);
     }
