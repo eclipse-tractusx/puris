@@ -25,6 +25,7 @@ import { NotFoundView } from '@views/errors/NotFoundView';
 import { CatalogView } from '@views/CatalogView';
 import { NegotiationView } from '@views/NegotiationView';
 import { TransferView } from '@views/TransferView';
+import { IrsView } from '@views/IrsView';
 import { AboutLicenseView } from '@views/AboutLicenseView';
 import { UnauthorizedView } from '@views/errors/UnauthorizedView';
 import { ErrorView } from '@views/errors/ErrorView';
@@ -33,8 +34,10 @@ import { UserGuideView } from '@views/UserGuideView';
 import { DemandCapacityNotificationView } from '@views/DemandCapacityNotificationView';
 import { MaterialListView } from '@views/MaterialListView';
 import { MaterialDetailView } from '@views/MaterialDetailView';
+import { AggregatedSupplyChainView } from '@views/AggregatedSupplyChainView';
 import { ImportExportView } from '@views/ImportExportView';
 import { MasterDataView } from '@features/master-data/components/MasterDataView';
+import BatchView from '@features/partner-data-update/components/BatchView';
 
 export const router = createBrowserRouter([
     {
@@ -56,6 +59,10 @@ export const router = createBrowserRouter([
                     {
                         path: 'materials/:direction/:materialNumber',
                         element: <MaterialDetailView />,
+                    },
+                    {
+                        path: 'materials/outbound/:materialNumber/supply-chain',
+                        element: <AggregatedSupplyChainView />,
                     }
                 ],
             },
@@ -76,8 +83,16 @@ export const router = createBrowserRouter([
                         element: <TransferView />,
                     },
                     {
+                        path: 'irs',
+                        element: <IrsView />,
+                    },
+                    {
                         path: 'import',
                         element: <ImportExportView />,
+                    },
+                    {
+                        path: 'batch/partner-data-batch',
+                        element: <BatchView />,
                     },
                     {
                         path: 'master-data',

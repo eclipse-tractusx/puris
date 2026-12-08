@@ -40,10 +40,15 @@ services:
       - ENDPOINT_CUSTOMER=stockView/customer?ownMaterialNumber=
       - ENDPOINT_SUPPLIER=stockView/supplier?ownMaterialNumber=
       - ENDPOINT_REPORTED_MATERIAL_STOCKS=stockView/reported-material-stocks?ownMaterialNumber=
+      - ENDPOINT_MATERIAL_NUMBERS_MAPPING=stockView/materialnumbers-mapping?ownMaterialNumber=
       - ENDPOINT_REPORTED_PRODUCT_STOCKS=stockView/reported-product-stocks?ownMaterialNumber=
       - ENDPOINT_UPDATE_REPORTED_MATERIAL_STOCKS=stockView/update-reported-material-stocks?ownMaterialNumber=
       - ENDPOINT_UPDATE_REPORTED_PRODUCT_STOCKS=stockView/update-reported-product-stocks?ownMaterialNumber=
-      - ENDPOINT_ERP_SCHEDULE_UPDATE=erp-adapter/trigger
+      - ENDPOINT_IRS_ROOT_GRANTS=irs/root-grants
+      - ENDPOINT_IRS_PARTNER_GRANTS=irs/partner-grants
+      - ENDPOINT_IRS_JOBS=irs/jobs
+      - ENDPOINT_IRS_REQUESTS=irs/requests
+      - IRS_ADAPTER_ENABLED=true
       - ENDPOINT_PARTNER=partners
       - ENDPOINT_DEMAND=demand
       - ENDPOINT_PRODUCTION=production
@@ -55,10 +60,14 @@ services:
       - ENDPOINT_ALL_MATERIALS=materials
       - ENDPOINT_ALL_PARTNERS=partners
       - ENDPOINT_MATERIAL_PARTNER_RELATIONS=materialpartnerrelations
+      - ENDPOINT_PARTNER_DATA_UPDATE_BATCH=batch/partner-data-update
+      - ENDPOINT_MATERIAL_RELATIONS=material-relations
+      - ENDPOINT_AGGREGATED_DATA=aggregated-data
       - IDP_URL=http://127.0.0.1:10081/
       - IDP_REALM=Catena-X
       - IDP_CLIENT_ID=puris-customer
       - IDP_REDIRECT_URL_FRONTEND=http://localhost:3000
+      - DEFAULT_PRODUCTION_TIME=23:59
       - NGINX_RATE_LIMIT=10m
       - NGINX_BURST=30
       - NGINX_RATE=10r/s
@@ -102,14 +111,14 @@ services:
       - "host.docker.internal:host-gateway" # Adjusts container's host file to allow for communication with docker-host machine
 
   dtr-customer:
-    image: tractusx/sldt-digital-twin-registry:0.10.0-RC1
+    image: tractusx/sldt-digital-twin-registry:0.11.0
     container_name: dtr-customer
     depends_on:
       postgres-all:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://dtr-customer:4243/actuator/health/readiness"]
-      interval: 4s
+      interval: 6s
       timeout: 3s
       retries: 40
     ports:
@@ -133,7 +142,7 @@ services:
       - "host.docker.internal:host-gateway" # Adjusts container's host file to allow for communication with docker-host machine
 
   postgres-all:
-    image: postgres:15.4-alpine
+    image: postgres:18.0-alpine
     container_name: postgres-all
     environment:
       POSTGRES_DB: puris_customer # create puris db for customer, rest init script
@@ -172,11 +181,9 @@ services:
     environment:
       edc.iam.trusted-issuer.portal.id: did:web:wallet:BPNL000000000000
       # Default: DSP 1.0 with ssi-dim-wallet-stub
-      # Backup: DSP 0.8 with mock-util-iam
-      # edc.dcp.v08.forced: true
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://edc-customer-control-plane:8180/api/check/health"]
-      interval: 4s
+      interval: 6s
       timeout: 3s
       retries: 40
     ports:
@@ -203,7 +210,7 @@ services:
     container_name: customer-data-plane
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://edc-customer-data-plane:8280/api/check/health"]
-      interval: 4s
+      interval: 6s
       timeout: 3s
       retries: 40
     ports:
@@ -236,10 +243,10 @@ services:
       - ENDPOINT_CUSTOMER=stockView/customer?ownMaterialNumber=
       - ENDPOINT_SUPPLIER=stockView/supplier?ownMaterialNumber=
       - ENDPOINT_REPORTED_MATERIAL_STOCKS=stockView/reported-material-stocks?ownMaterialNumber=
+      - ENDPOINT_MATERIAL_NUMBERS_MAPPING=stockView/materialnumbers-mapping?ownMaterialNumber=
       - ENDPOINT_REPORTED_PRODUCT_STOCKS=stockView/reported-product-stocks?ownMaterialNumber=
       - ENDPOINT_UPDATE_REPORTED_MATERIAL_STOCKS=stockView/update-reported-material-stocks?ownMaterialNumber=
       - ENDPOINT_UPDATE_REPORTED_PRODUCT_STOCKS=stockView/update-reported-product-stocks?ownMaterialNumber=
-      - ENDPOINT_ERP_SCHEDULE_UPDATE=erp-adapter/trigger
       - ENDPOINT_PARTNER=partners
       - ENDPOINT_DEMAND=demand
       - ENDPOINT_PRODUCTION=production
@@ -251,10 +258,14 @@ services:
       - ENDPOINT_ALL_MATERIALS=materials
       - ENDPOINT_ALL_PARTNERS=partners
       - ENDPOINT_MATERIAL_PARTNER_RELATIONS=materialpartnerrelations
+      - ENDPOINT_PARTNER_DATA_UPDATE_BATCH=batch/partner-data-update
+      - ENDPOINT_MATERIAL_RELATIONS=material-relations
+      - ENDPOINT_AGGREGATED_DATA=aggregated-data
       - IDP_URL=http://127.0.0.1:10081/
       - IDP_REALM=Catena-X
       - IDP_CLIENT_ID=puris-supplier
       - IDP_REDIRECT_URL_FRONTEND=http://localhost:3001
+      - DEFAULT_PRODUCTION_TIME=23:59
       - NGINX_RATE_LIMIT=10m
       - NGINX_BURST=30
       - NGINX_RATE=10r/s
@@ -298,14 +309,14 @@ services:
       - "host.docker.internal:host-gateway" # Adjusts container's host file to allow for communication with docker-host machine
 
   dtr-supplier:
-    image: tractusx/sldt-digital-twin-registry:0.10.0-RC1
+    image: tractusx/sldt-digital-twin-registry:0.11.0
     container_name: dtr-supplier
     depends_on:
       postgres-all:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://dtr-supplier:4243/actuator/health/readiness"]
-      interval: 4s
+      interval: 6s
       timeout: 3s
       retries: 40
     ports:
@@ -339,7 +350,7 @@ services:
     container_name: supplier-control-plane
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://edc-supplier-control-plane:9180/api/check/health"]
-      interval: 4s
+      interval: 6s
       timeout: 3s
       retries: 40
     ports:
@@ -354,8 +365,6 @@ services:
     environment:
       edc.iam.trusted-issuer.portal.id: did:web:wallet:BPNL000000000000
       # Default: DSP 1.0 with ssi-dim-wallet-stub
-      # Backup: DSP 0.8 with mock-util-iam
-      # edc.dcp.v08.forced: true
     networks:
       - miw-net
     extra_hosts:
@@ -374,7 +383,7 @@ services:
     container_name: supplier-data-plane
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://edc-supplier-data-plane:9280/api/check/health"]
-      interval: 4s
+      interval: 6s
       timeout: 3s
       retries: 40
     ports:

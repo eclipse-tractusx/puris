@@ -21,6 +21,7 @@ package org.eclipse.tractusx.puris.backend.masterdata.logic.dto;
 
 import org.eclipse.tractusx.puris.backend.common.util.PatternStore;
 import jakarta.validation.constraints.Pattern;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,4 +41,10 @@ public class MaterialPartnerRelationDto {
 
     private boolean partnerSuppliesMaterial;
     private boolean partnerBuysMaterial;
+
+    @Pattern(regexp = PatternStore.URN_OR_UUID_STRING)
+    private String partnerCXNumber;
+
+    private List<@Pattern(regexp = PatternStore.BPNS_STRING) String> ownProducingSiteBpnss;
+    private List<@Pattern(regexp = PatternStore.BPNS_STRING) String> ownDemandingSiteBpnss;
 }

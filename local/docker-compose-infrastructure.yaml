@@ -29,7 +29,7 @@ services:
       - /etc/hosts:/tmp/hosts
 
   postgres:
-    image: postgres:15.4-alpine
+    image: postgres:18.0-alpine
     container_name: postgres-wallet
     healthcheck:
       test: ["CMD-SHELL", "pg_isready  -d wallet -U ${PG_USER}"]
@@ -73,7 +73,7 @@ services:
       - ./keycloak/customer/Customer-realm.json:/opt/keycloak/data/import/Customer-realm.json
       - ./keycloak/customer/Customer-users-0.json:/opt/keycloak/data/import/Customer-users-0.json
     ports:
-      - "127.0.0.1:80:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       - postgres
     networks:
@@ -100,19 +100,6 @@ services:
       - ./vault/secrets:${VAULT_SECRETS_DIR}
     networks:
       - miw-net
-
-#  replaced by ssi-dim-wallet-stub
-#  if you need dcp v08
-#  1. update the edc settings to force use dcp 0.8
-#  2. outcomment wallet stub based service
-#  3. incomment this old wallet 
-#  wallet:
-#    build: ./iam-mock
-#    container_name: wallet
-#    ports:
-#      - "127.0.0.1:8888:80"
-#    networks:
-#      - miw-net
 
   wallet:
     image: tractusx/ssi-dim-wallet-stub:0.0.8

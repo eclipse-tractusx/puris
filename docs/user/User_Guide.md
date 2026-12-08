@@ -3,7 +3,7 @@
 This guide explains the overall masks that may be used by different roles.
 
 - A `PURIS_USER` may see and use the material list view, material details view, view this user guide, view the license information and log out.
-- A `PURIS_ADMIN` may _additionally_ use the views "Notifications", "Catalog", "Negotiations" and "Transfers".
+- A `PURIS_ADMIN` may _additionally_ use the views "Notifications", "Catalog", "Negotiations" and "Transfers", and "IRS Integration" if the IRS adapter is enabled.
 
 In the following the views are explained.
 
@@ -284,6 +284,7 @@ A user may use the page to send notifications to partners or read received notif
 The notifications are grouped into collapsible sections based on their source disruption. Each collapsible displays the cause as well as effect of the disruption and can be expanded to display the list of notifications in table form.
 The table displays `Outgoing` if the message was sent to a partner and `Incoming` if it was received from a partner.
 If the notification has been resolved, the row will be grayed out and the text column will additionally display the Resolution Message.
+If there is a data exchange request that needs approval the table header will indicate the number of Requests and display an appropriate arrow depending on if the data exchange request is `Incoming` (Left arrow) or `Outgoing` (Right arrow).
 
 ### Notification View
 
@@ -341,6 +342,46 @@ The following fields are pre-selected and read only:
 - Status (this field is automatically pre-selected with the `Open` option)
 
 The Partner field only provides options for partners that aren't linked to any of the related or any of the existing outgoing notifications. This creates another entry in the existing table.
+
+### Data exchange
+
+Each notification has the status of the potential data exchange in the table under the column Exchange Status.
+Possible status options are the following:
+  - `Terminated` (if the notification has been resolved)
+  - `Expired` (The data exchange request End Time and Date has passed)
+  - `Request Pending` (the outgoing notification doesn't have a data exchange request yet)
+  - `Not requested` (the incoming notification doesn't have a data exchange request yet)
+  - `-` (Requesting data exchange is currently not supported for the specified effect of the notification.)
+  - `Approval Pending` (the data exchange request has been created and is waiting to be approved)
+  - `Approved` (a data exchange request has been approved)
+
+A customer may create a data exchange request for incoming notifications who's effect is 'Capacity reduction' or 'Capacity increase'.
+
+### Send Data Exchange Request
+
+![Send data exchange request modal](img/data_exchange_send.png)
+
+After filling the mandatory data (see `*`), the user can send the data exchange request to the relevant supplier for approval:
+
+- Criticality (either `Low` or `Medium` or `High`)
+- Desired Start Time and Date
+- Desired End Time and Date
+- Message
+
+### Data exchange Detail Modal
+
+![Detailed data exchange request after clicking the entry](img/data_exchange_detail.png)
+
+If a data exchange request has been created the user can view the relevant information when clicking on the status of the request. The same view is displayed when a Supplier wants to Approve a request. When triggering the button "Not requested", a modal dialog is opened allowing a user to compose the data exchange request. 
+
+### Approve Data Exchange Request Modal
+
+![Data Exchange Approval Modal](img/data_exchange_approval.png)
+
+If there is an incoming data exchange request the user can approve it by clicking `Approval Pending` in the status column. This will open the same modal showing all the relevant information. Upon clicking "APPROVE AND CLOSE" the user is prompted with a Dialog to finalize the approval.
+Once approved the status of the data exchange is changed to `Approved`. 
+
+![Data Exchange Approval Dialog](img/data_exchange_approval_dialog.png)
 
 ## Master Data Maintenance
 
@@ -447,7 +488,7 @@ A notification will mention issues or success of the creation after triggering t
 
 ## Import
 
-An Admin can upload data in this page. Once the file is uploaded, all existing data for that type will be replaced by the newly uploaded data. This action only takes place if the file does NOT contain any invalid information. All infvalid rows are listed to the user with the respective validation error messages. Users can click and download one of pre-existing template files listed on the page:
+An Admin can upload data on this page. The import only starts if the file does NOT contain any invalid or conflicting information. All invalid rows are listed to the user with the respective validation error messages. Once the import starts, all existing data for that type is deleted before the newly uploaded data is created. If the persistence of the new data fails during this step, the import fails and the previously deleted data is restored automatically. Users can click and download one of the pre-existing template files listed on the page:
 
 - delivery-template.xlsx
 - demand-template.xlsx
@@ -467,6 +508,148 @@ The import feature evaluates formulas to dynamically calculate values. Due to te
 After each file has been uploaded, the user is notified on whether the upload was successful and if not, what the potential issues could be.
 
 ![Import file results example](img/import_result.png)
+
+## Partner Data Batch
+
+To not refresh partner data per material, you can use a batch to pull all data. This batch is configured during deployment (see [Admin Guide](https://github.com/eclipse-tractusx/puris/blob/main/docs/admin/Admin_Guide.md)).
+
+As an admin user, you can open a list view of runs of the batch view. You see the overall batch status AND via double click can see the status per partner, material, information and direction.
+
+![Batch View](img/batch_view.png)
+
+The information has the following meaning:
+
+- Start Time: date and time the batch started (UTC system time)
+- End Time: date and time the batch ended (UTC system time)
+- Duration: time in seconds the batch took to end
+- Status: status on batch level (see below)
+  - IN_PROGRESS: Batch is running
+  - COMPLETED: Batch completed with no errors (`Errors` = 0 on single information exchange level)
+  - COMPLETED_WITH_ERRORS: Batch completed with errors (`Errors` > 0 on single information exchange level)
+  - FAILED: Fatal error occured
+- Total: Number of information pulled (information is pulled per material, per partner, per information, per direction)
+- Erorrs: Number of errors when pulling information
+
+You can get detail information the success or failure of requests for the combination of material, partner, direction (Inbound for your suppliers, outbound for your customers) and information (stock, demand, production, delivery, days of supply). To do so, double click the batch of interest.
+
+- Material: Your own material number
+- Partner: Name of your Partner
+- Information Type: Information pulled
+- Direction: Inbound for suppliers, Outbound for customers
+- Status: status on entry / single information pulling level (see below)
+  - SUCCESS: data pulled successfully
+  - ERROR: data could not be pulled. Error message with tooltip provides further details.
+  - SKIPPED: data could not be pulled due to misconfiguration
+- Error: Label with error tooltip
+
+![Partner Data Update - Details](img/batch_details.png)
+
+All tables are paginated (you can walkthrough them). Also you can trigger an explicit partner update now via button "*Update Partner Data Now*".
+
+## IRS Integration
+
+> [!info]
+>
+> The view is only available to users with the role `PURIS_ADMIN` and only if the IRS adapter has been enabled by your
+> administrator (see [Admin Guide](../admin/Admin_Guide.md#configure-irs-adapter)).
+>
+
+PURIS can use an external Item Relationship Service (IRS) to collect anonymized supply chain information across multiple
+tiers when a demand and capacity notification affects your materials. Most of this happens automatically while you
+work with notifications and data exchange requests. The "IRS Integration" view, found in the navigation bar, shows what
+PURIS has sent to the IRS and lets you step in when something went wrong.
+
+![IRS Integration View](img/irs_view.png)
+
+The view consists of four tables:
+
+1. Root Grants
+2. Partner Grants
+3. Jobs, with the button "NEW JOB"
+4. Requests, with a "RETRY" button for failed requests
+
+### Root Grants and Partner Grants
+
+A chain opening grant allows a company (Requester BPN) to look into the supply chain of a material behind the listed
+partners (Allowed BPNLs). PURIS creates and updates grants automatically:
+
+- **Root Grants** are created for yourself, when a partner approves your data exchange request for a notification. They
+  cover the parent materials (your products) of the affected material.
+- **Partner Grants** are created for a partner, when you approve their data exchange request. They cover your own
+  material affected by the notification.
+
+Both tables show the following columns:
+
+- Global Asset Id: Catena-X ID of the material the grant is for
+- Source Disruption Id: the disruption (group of notifications) the grant belongs to
+- Requester BPN: the company allowed to query the supply chain
+- Allowed BPNLs: the partners that may be queried
+- Valid From / Valid To: time window in which the grant is valid
+- Sync Status: whether the grant is up to date at the IRS
+  - NOT_SYNCED: the grant has not reached the IRS yet
+  - PENDING: a request to the IRS is queued
+  - SYNCED: the IRS has the current state of the grant
+  - OUT_OF_SYNC: the grant changed in PURIS or the last request failed. Check the "Requests" table.
+  - DELETED: the grant has been removed from the IRS, e.g. because the notification was resolved
+
+### Jobs
+
+A job asks the IRS to collect the supply chain information for one of your products and one disruption. Jobs are
+created automatically once your data exchange request has been approved along the whole supply chain, i.e. your
+partner and all partners they forwarded the request to have approved it. The table shows:
+
+- Job Id: ID assigned by the IRS (empty until the IRS accepted the job)
+- Material Number: your own material number of the product
+- Source Disruption Id: the disruption the job belongs to
+- State: state of the job at the IRS (`INITIAL`, `RUNNING`, `TRANSFERS_FINISHED`, `COMPLETED`, `CANCELED` or `ERROR`).
+  PURIS checks it regularly until the job is finished.
+- Request Status: whether the job could be sent to the IRS (`PENDING`, `SUCCEEDED` or `FAILED`)
+
+#### Creating a job
+
+To start a new job manually, e.g. after a previous job failed, trigger the "NEW JOB" button. This opens the following
+modal.
+
+![New IRS Job Modal](img/irs_job_creation.png)
+
+1. Select the material. Only materials that have a root grant are offered.
+2. Select the notification. Only notifications that belong to a root grant of the selected material are offered.
+   Selecting a notification first narrows down the materials in the same way.
+3. Check the details of the selected root grant shown below the fields (Global Asset Id, Source Disruption Id, validity,
+   Allowed BPNLs and Cause).
+4. Trigger "SAVE".
+
+The job is added to the "Jobs" table with the request status `PENDING` and is sent to the IRS shortly afterwards. If a
+job for the same material and disruption is still pending, an error message "IRS Job already queued" is displayed. If
+no root grants exist, both fields are disabled.
+
+### Requests
+
+All communication with the IRS is queued and sent in the background. If the IRS can't be reached, PURIS retries the
+request automatically several times with increasing delays. The table shows:
+
+- Type: what the request does, e.g. `POLICY_CREATE`, `CHAIN_OPENING_ROOT_GRANT_CREATE`, `JOB_CREATE` or `JOB_GET`
+  (status check of a job)
+- Method and Path: the HTTP call sent to the IRS
+- Body: content of the request (hover the info icon)
+- Status:
+  - PENDING: waiting to be sent or retried
+  - SUCCEEDED: accepted by the IRS
+  - FAILED: all attempts failed
+  - CANCELLED: replaced by a newer request for the same grant or job
+- Attempts: number of attempts made / maximum number of attempts
+- Created At, Last Attempt At, Next Attempt At: timestamps of the request
+- Last Error: error returned by the IRS or the connection (hover the info icon)
+
+#### Retrying a failed request
+
+When a request has the status `FAILED`, a "RETRY" button is shown in its row. Check the "Last Error" first, and fix the
+cause if needed (e.g. ask your administrator to check the IRS connection). Then trigger "RETRY". The request is reset
+to `PENDING` with 0 attempts and is sent again shortly afterwards. For a failed job creation, the job's request status
+is set back to `PENDING` as well.
+
+The retry is rejected if a newer request for the same grant or job is already pending. In that case, the newer request
+already contains the latest state and no action is needed.
 
 ## Catalog
 

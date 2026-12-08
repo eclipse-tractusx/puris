@@ -29,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.tractusx.puris.backend.common.util.PatternStore;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelation;
-import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelationDto;
+import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.MaterialPartnerRelationDto;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Partner;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Site;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
@@ -86,6 +86,7 @@ public class MaterialPartnerRelationsController {
                     mpr.getPartnerMaterialNumber(),
                     mpr.isPartnerSuppliesMaterial(),
                     mpr.isPartnerBuysMaterial(),
+                    mpr.getPartnerCXNumber(),
                     mpr.getOwnProducingSites().stream().map(Site::getBpns).collect(Collectors.toList()),
                     mpr.getOwnDemandingSites().stream().map(Site::getBpns).collect(Collectors.toList())
                 ))

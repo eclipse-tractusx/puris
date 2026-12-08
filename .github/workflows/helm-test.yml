@@ -65,6 +65,14 @@ jobs:
                     # default value for event_name != workflow_dispatch
                     node_image: ${{ github.event.inputs.node_image || 'kindest/node:v1.33.2' }}
 
+            -   name: Set up Docker Buildx
+                uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+                with:
+                    driver-opts: network=host
+                    buildkitd-config-inline: |
+                        [registry."kind-registry:5000"]
+                          http = true
+
             -   name: Build Frontend image
                 uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
                 with:
@@ -88,7 +96,7 @@ jobs:
 
             -   uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
                 with:
-                    python-version: '3.9'
+                    python-version: '3.12'
                     check-latest: true
 
             -   name: Set up chart-testing
@@ -107,8 +115,6 @@ jobs:
 
             -   name: Run chart-testing (install)
                 run: |
-                    helm repo add bitnami https://charts.bitnami.com/bitnami
-                    helm repo add postgresql https://charts.bitnami.com/bitnami
                     ct install --charts charts/puris --helm-extra-set-args "--set backend.image.repository=${{ env.REGISTRY }}/${{ env.APP_BACKEND_NAME}} --set backend.image.tag=${{ env.TAG }} --set frontend.image.repository=${{ env.REGISTRY }}/${{ env.APP_FRONTEND_NAME }} --set frontend.image.tag=${{ env.TAG }}"
                 if: github.event_name != 'pull_request' || steps.list-changed.outputs.changed == 'true'
 
@@ -120,7 +126,6 @@ jobs:
             # https://docs.bitnami.com/general/how-to/troubleshoot-helm-chart-issues/#credential-errors-while-upgrading-chart-releases
             -   name: Run helm upgrade
                 run: |
-                    helm repo add bitnami https://charts.bitnami.com/bitnami
                     helm repo add tractusx-dev https://eclipse-tractusx.github.io/charts/dev
                     helm install puris tractusx-dev/puris --version ${{ github.event.inputs.upgrade_from || '1.0.0' }} --set postgresql.auth.existingSecret="secret-puris-postgres-init"
                     helm dependency update charts/puris

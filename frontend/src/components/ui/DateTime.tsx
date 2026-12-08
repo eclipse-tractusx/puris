@@ -21,6 +21,7 @@ import { DateType, Datepicker } from '@catena-x/portal-shared-components';
 import { FormLabel, Stack } from '@mui/material';
 import Box from '@mui/material/Box';
 import { useEffect, useRef, useState } from 'react';
+import { DATE_INPUT_FORMAT } from '@util/date-format';
 
 const isValidTime = (time?: string) => {
     if (!time) {
@@ -31,13 +32,18 @@ const isValidTime = (time?: string) => {
         return false;
     }
     const [hours, minutes] = splits;
+    if (!/^\d{1,2}$/.test(hours) || !/^\d{2}$/.test(minutes)) {
+        return false;
+    }
     return parseInt(hours) >= 0 && parseInt(hours) <= 23 && parseInt(minutes) >= 0 && parseInt(minutes) <= 59;
 };
+
+const isSameDateTime = (a: Date | null, b: Date | null) =>
+    a === null || b === null ? a === b : new Date(a).getTime() === new Date(b).getTime();
 
 type DateTimeProps = {
     label: string;
     placeholder: string;
-    locale: 'en' | 'de';
     error: boolean;
     value: Date | null;
     disabled?: boolean;
@@ -48,34 +54,49 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
     const [date, setDate] = useState<Date | null>(value ? new Date(value) : null);
     const [key, setKey] = useState(0);
     const timeRef = useRef<HTMLInputElement>(null);
+    // The value last reported to the parent. The parent passes it back in as `value`; that echo
+    // must not reset the inputs, otherwise a half-typed time (reported as null) wipes the picked
+    // date and what the user is typing.
+    const reportedRef = useRef<{ value: Date | null } | null>(null);
+    const report = (newValue: Date | null) => {
+        reportedRef.current = { value: newValue };
+        onValueChange(newValue);
+    };
     const handleTimeChange = () => {
         const time = timeRef.current?.value;
-        if (time && date) {
-            const [hours, minutes] = time.split(':');
+        if (isValidTime(time) && date) {
+            const [hours, minutes] = time!.split(':');
             const newDate = new Date(date);
             newDate.setHours(parseInt(hours));
             newDate.setMinutes(parseInt(minutes));
-            onValueChange(newDate);
+            report(newDate);
         } else {
-            onValueChange(null);
+            report(null);
         }
     };
     const handleDateChange = (newDate: DateType) => {
         setDate(newDate);
-        if (newDate && timeRef.current?.value) {
-            const [hours, minutes] = timeRef.current.value.split(':');
+        const time = timeRef.current?.value;
+        if (newDate && isValidTime(time)) {
+            const [hours, minutes] = time!.split(':');
             const combinedDate = new Date(newDate);
             combinedDate.setHours(parseInt(hours));
             combinedDate.setMinutes(parseInt(minutes));
-            onValueChange(combinedDate);
+            report(combinedDate);
         } else if (newDate) {
-            onValueChange(new Date(newDate));
+            report(new Date(newDate));
         } else {
-            onValueChange(null);
+            report(null);
         }
     };
 
     useEffect(() => {
+        const reported = reportedRef.current;
+        reportedRef.current = null;
+        if (reported && isSameDateTime(reported.value, value)) {
+            // our own change coming back, the inputs already show it
+            return;
+        }
         if (value) {
             const d = new Date(value);
             setDate(d);
@@ -102,6 +123,8 @@ export const DateTime = ({ error, value, onValueChange, disabled, ...props }: Da
                         <Datepicker
                             key={key}
                             {...props}
+                            locale="de"
+                            inputFormat={DATE_INPUT_FORMAT}
                             error={error}
                             defaultValue={date}
                             readOnly={false}

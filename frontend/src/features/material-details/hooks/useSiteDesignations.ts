@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
 import { useFetch } from '@hooks/useFetch';
 import { config } from '@models/constants/config';
 import { SiteDesignation } from '@models/types/data/site-designation';
-import { DirectionType } from '@models/types/erp/directionType';
+import { DirectionType } from '@models/types/data/directionType';
 
 export const useSiteDesignations = (materialNumber: string | null, direction?: DirectionType) => {
     if (materialNumber != null) {

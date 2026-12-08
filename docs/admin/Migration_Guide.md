@@ -4,8 +4,29 @@ This migration guide is based on the `chartVersion` of the chart that also bumps
 
 <!-- TOC -->
 - [Migration Guide](#migration-guide)
-  - [Version 6.0.x to 7.0.x](#version-60x-to-70x)
+  - [Version 7.3.x to 7.4.x](#version-73x-to-74x)
     - [Database changes to support new site designation functionality](#database-changes-to-support-new-site-designation-functionality)
+    - [Version 7.2.x to 7.3.x](#version-72x-to-73x)
+    - [Database changes for 6.3.0](#database-changes-for-630)
+    - [Digital Twin Event API and SingleLevelUsageAsPlanned](#digital-twin-event-api-and-singlelevelusageasplanned)
+    - [Aggregated supply chain data is reset](#aggregated-supply-chain-data-is-reset)
+    - [IRS Integration view and automatic IRS contract offering](#irs-integration-view-and-automatic-irs-contract-offering)
+  - [Version 7.1.x to 7.2.x](#version-71x-to-72x)
+    - [Database changes for 6.2.0](#database-changes-for-620)
+    - [Automatic update of Digital Twins and partner contract definitions](#automatic-update-of-digital-twins-and-partner-contract-definitions)
+    - [Data Exchange Requests and Approvals](#data-exchange-requests-and-approvals)
+    - [Validation of the Industry Core message header](#validation-of-the-industry-core-message-header)
+    - [Introduction of the IRS adapter](#introduction-of-the-irs-adapter)
+    - [Removal of the demonstrator role](#removal-of-the-demonstrator-role)
+  - [Version 7.0.x to 7.1.x](#version-70x-to-71x)
+    - [Anonymized submodels restricted to own EDC](#anonymized-submodels-restricted-to-own-edc)
+  - [Version 6.1.x to 7.0.x](#version-61x-to-70x)
+    - [Helm chart migration to Cloudpirates and Postgres update](#helm-chart-migration-to-cloudpirates-and-postgres-update)
+    - [Defining a custom postgres user](#defining-a-custom-postgres-user)
+    - [Introduction of new submodels](#introduction-of-new-submodels)
+  - [Version 6.0.x to 6.1.x](#version-60x-to-61x)
+    - [Partner Batch Update Database Migration and routes](#partner-batch-update-database-migration-and-routes)
+    - [Create Endpoints for Operational Data return DuplicateEntry Exception](#create-endpoints-for-operational-data-return-duplicateentry-exception)
   - [Version 5.0.x to 6.0.x](#version-50x-to-60x)
     - [The endpoint for Material Partner Relations was changed](#the-endpoint-for-material-partner-relations-was-changed)
   - [Version 4.2.x to 5.0.x](#version-42x-to-50x)
@@ -31,36 +52,9 @@ This migration guide is based on the `chartVersion` of the chart that also bumps
   - [NOTICE](#notice)
 <!-- TOC -->
 
-> [!WARNING]
-> Bitnami does change their update and versioning policy starting with 2025-08-28. To install the existing charts with its bitnami dependencies, please consider to manually specify the properties `image.repository` and `image.tag` specifying for the following dependencies:
-> 
-> - postgresql (image: bitnamilegacy/postgresql:15.4.0-debian-11-r45)
-> 
-> You have the following options to specify the container image:
-> 
-> 1. Specify in `values.yaml` below `postgresql`.
-> 
-> ```yaml
-> postgresql: 
->   image: 
->     repository: bitnamilegacy/postgresql
->     tag: 15.4.0-debian-11-r45
-> ```
-> 
-> 2. Set during installation.
-> 
-> ```bash
-> helm install puris -n tractusx-dev/puris \
->   --set postgresql.image.repository=bitnamilegacy/postgresql
->   --set postgresql.image.tag=15.4.0-debian-11-r45
-> ```
-> 
-> Notes:
-> 
-> - Deploying an older version of the software may have used an older postgresql version. This is NOT applicable for the PURIS charts.
-> - The community is working out on how to resolve the issue.
+## Version 7.3.x to 7.4.x
 
-## Version 6.0.x to 7.0.x
+In chart version `7.4.x` the app version is bumped to `6.4.x`. The provided chart and container perform a database migration following the liquibase file [changelog-6.4.0.yaml](/backend/src/main/resources/db/changelog/changelog-6.x/changelog-6.4.0.yaml). In case you use a custom image or other migration tools, derive changes from that file.
 
 ### Database changes to support new site designation functionality
 
@@ -70,6 +64,143 @@ To enable the designation of sites as `demanding` or `producing` per material an
 - new table `material_partner_relation_own_demanding_sites`
 
 The changes will be applied automatically by liquibase if you are using the recommended configuration.
+
+## Version 7.2.x to 7.3.x
+
+In chart version `7.3.x` the app version is bumped to `6.3.x`. The provided chart and container perform a database migration following the liquibase file [changelog-6.3.0.yaml](/backend/src/main/resources/db/changelog/changelog-6.x/changelog-6.3.0.yaml). In case you use a custom image or other migration tools, derive changes from that file.
+
+### Aggregated supply chain data is reset
+
+Aggregated supply chain data is now linked to the IRS job that produced it, and new results replace previous ones for the same source disruption and material ([#1280](https://github.com/eclipse-tractusx/puris/pull/1280)). To introduce this, the migration deletes all existing aggregated supply chain data.
+
+### Digital Twin Event API and SingleLevelUsageAsPlanned
+
+With version 6.3.0 PURIS exchanges `ConnectToChild` events of the Digital Twin Event API and provides the new `SingleLevelUsageAsPlanned` submodel. For this, new EDC assets are registered on startup and product Digital Twins get an additional submodel descriptor. Events are sent when a material relation is created or updated.
+
+The "MigrationTaskCommandLineRunner" updates the Digital Twins, creates the missing contract definitions for existing partners and sends `ConnectToChild` events for all existing material relations to the respective suppliers on application start, so that they can provide their `SingleLevelUsageAsPlanned` data.
+
+> [!note] Please make sure to verify that the affected Digital Twins were successfully updated. Events that could not be sent, e.g. because a supplier doesn't support the Digital Twin Event API yet, are logged but don't fail the migration. Suppliers that upgrade later only receive events for relations created or updated afterwards.
+
+### Automatic IRS contract offering
+
+If the IRS adapter is enabled, PURIS now registers an EDC asset for your IRS's recursive notification API on startup, offered to all Catena-X members. If this asset is already provided by other means, set `backend.puris.irsadapter.registerasset` to `false`.
+
+## Version 7.1.x to 7.2.x
+
+In chart version `7.2.x` the app version is bumped to `6.2.x`. The provided chart and container perform a database migration following the liquibase file [changelog-6.2.0.yaml](/backend/src/main/resources/db/changelog/changelog-6.x/changelog-6.2.0.yaml). In case you use a custom image or other migration tools, derive changes from that file.
+
+### Automatic update of Digital Twins and partner contract definitions
+
+Version 6.2.0 adds the PartTypeInformation 2.0.0 submodel and the Data Exchange Request API. The "MigrationTaskCommandLineRunner" updates all Digital Twins and creates the missing contract definitions for existing partners on application start. Existing policies and contract definitions are not modified.
+
+> [!note] Please make sure to verify that the migration was successful. Errors are logged by the backend and stored in the `errors` column of the `migration_task` table.
+
+Further, related notification ids of received notifications are no longer stored and are deleted during the migration.
+
+### Introduction of the IRS adapter
+
+Version 6.2.0 introduces an optional adapter to an external Item Relationship Service (IRS), which must be provided by you. It is disabled by default and configured via `backend.puris.irsadapter`. Refer to the [Admin Guide](Admin_Guide.md#configure-irs-adapter) for details.
+
+### Removal of the demonstrator role
+
+The demonstrator data injection and the property `backend.puris.demonstrator.role` were removed ([#1132](https://github.com/eclipse-tractusx/puris/pull/1132)). You can remove it from your configuration.
+
+## Version 7.0.x to 7.1.x
+
+### Anonymized submodels restricted to own EDC
+
+The anonymized submodels (`DeliveryInformationAnonymized`, `PlannedProductionOutputAnonymized`, `ItemStockAnonymized`) are now only consumable via your own EDC, so that other applications can retrieve them on your behalf, but partners can no longer pull them directly through their own EDC.
+
+To achieve this:
+
+- the submodel descriptors' `href` now additionally contains the requesting partner's BPNL as a path segment
+- the backend validates the `edc-bpn` header of incoming requests to these submodels against its own BPNL and rejects any mismatch with `403 Forbidden`
+- the access policy for these submodel assets now needs to restrict access to your own BPNL instead of the partner's BPNL
+
+The "MigrationCommandLineRunner" will automatically update the affected Digital Twins with the new `href` format on application start, so no manual DTR changes are required.
+
+> [!note] Please make sure to verify that the affected Digital Twins were successfully updated, and that the access policy of the anonymized submodel assets has been adjusted to your own BPNL.
+
+## Version 6.1.x to 7.0.x
+
+### Helm chart migration to Cloudpirates and Postgres update
+
+With release 7.0.0 the helm charts were updated to use cloudpirates instead of bitnami. This is breaking and prevents the use of helm upgrade. In addition the postgres version was upgraded to 18.0.0.
+
+Please consult the [community guide](https://github.com/eclipse-tractusx/tutorial-resources/blob/main/migration-guides/GENERIC_POSTGRESQL_MIGRATION_GUIDE.md) on how to manually migrate to the new chart version.
+
+> [!WARNING] 
+> The current iteration of the migration guide does not create a custom user. Instead the postgres super user is used. We recommend defining a customer user as explained in the following chapter.
+
+Additionally, the new chart changed the configuration for the postgres port.
+
+previous configuration:
+
+```yaml
+service:
+  ports:
+    postgresql: 5432
+```
+
+new configuration:
+
+```yaml
+service:
+  port: 5432
+```
+
+### Defining a custom postgres user
+
+In addition to the changes outlined in the linked migration guide, defining a custom user requires the following new values:
+
+```yaml
+postgresql:
+  customUser:
+    name: "puris" # needs to be different from the super user
+    database: "puris" # needs to be different from the default database name
+    password: "password" # auto generated if left empty
+
+    # optional additional properties
+    existingSecret: "my-secret" # existing secret to use. can also use the same name as auth.existingSecret
+    secretKeys:
+      name: "name" # defaults to CUSTOM_USER
+      database: "database" # defaults to CUSTOM_DB
+      password: "password" # defaults to CUSTOM_PASSWORD
+```
+
+### Introduction of new submodels
+
+With version 7.0.0 the following new submodels were introduced:
+
+- Delivery Information Anonymized
+- Planned Production Output Anonymized
+- Item Stock Anonymized
+
+The newly added "MigrationCommandLineRunner" should automatically handle the update of the affected Digital Twins on application start.
+
+> [!note] Please make sure to verify that the affected Digital Twins were successfully updated.
+
+## Version 6.0.x to 6.1.x
+
+### Partner Batch Update Database Migration and routes
+
+In chart version `6.1.x` the app version is bumped to `5.1.x`. Version `5.1.0` introduced the [batch feature](https://github.com/eclipse-tractusx/puris/issues/1103). It persists batch runs and their entries to inform administrators about success and errors when mass pulling partner data for material, partners, information and direction.
+
+The provided chart and container perform a database migration following the liquibase file [changelog-5.1.0.yaml](/backend/src/main/resources/db/changelog/changelog-5.x/changelog-5.1.0.yaml). In case you use a custom image or other migration tools, derive changes from that file.
+
+Further the backend now additionally exposes an api for `batch/update-partner-data`. Refer to the [open-api definition](/docs/api/openAPI.yaml) for further information.
+
+### Create Endpoints for Operational Data return DuplicateEntry Exception
+
+To allow the frontend to handle duplicate data more interactively (see [feature 981](https://github.com/eclipse-tractusx/puris/issues/981)), the following `POST` endpoints will throw a DuplicateEntryException:
+
+- `demand`
+- `production`
+- `delivery`
+- `stockView/product-stocks`
+- `stockView/material-stocks`
+
+This is not breaking but may be considered.
 
 ## Version 5.0.x to 6.0.x
 

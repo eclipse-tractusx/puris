@@ -31,13 +31,16 @@ import org.eclipse.tractusx.puris.backend.common.edc.domain.model.AssetType;
 import org.eclipse.tractusx.puris.backend.common.util.VariablesService;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelation;
-import org.eclipse.tractusx.puris.backend.stock.logic.dto.itemstocksamm.DirectionCharacteristic;
+import org.eclipse.tractusx.puris.backend.common.domain.model.DirectionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -93,18 +96,14 @@ public class DtrRequestBodyBuilder {
         var submodelDescriptorsArray = objectMapper.createArrayNode();
         body.set("submodelDescriptors", submodelDescriptorsArray);
 
-        String href = variablesService.getEdcDataplanePublicUrl();
-        href = href.endsWith("/") ? href : href + "/";
-        href += materialPartnerRelation.getPartnerCXNumber() + "/";
+        var hrefs = buildSubmodelHrefs(materialPartnerRelation.getPartnerCXNumber(), materialPartnerRelation.getPartner().getBpnl(), DirectionEnum.INBOUND);
 
-        // all api definitions follow the same syntax, but some need to be direction specific
-        String directionHref = href + DirectionCharacteristic.INBOUND + "/submodel";
-        href += "submodel";
-
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.ITEM_STOCK_SUBMODEL.URN_SEMANTIC_ID, directionHref, variablesService.getItemStockSubmodelApiAssetId()));
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DEMAND_SUBMODEL.URN_SEMANTIC_ID, href, variablesService.getDemandSubmodelApiAssetId()));
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DELIVERY_SUBMODEL.URN_SEMANTIC_ID, href, variablesService.getDeliverySubmodelApiAssetId()));
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DAYS_OF_SUPPLY.URN_SEMANTIC_ID, directionHref, variablesService.getDaysOfSupplySubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.ITEM_STOCK_SUBMODEL.URN_SEMANTIC_ID, hrefs.directionHref(), variablesService.getItemStockSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DEMAND_SUBMODEL.URN_SEMANTIC_ID, hrefs.href(), variablesService.getDemandSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DELIVERY_SUBMODEL.URN_SEMANTIC_ID, hrefs.href(), variablesService.getDeliverySubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DAYS_OF_SUPPLY.URN_SEMANTIC_ID, hrefs.directionHref(), variablesService.getDaysOfSupplySubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.ITEM_STOCK_ANONYMIZED_SUBMODEL.URN_SEMANTIC_ID, hrefs.anonymizedDirectionHref(), variablesService.getItemStockAnonymizedSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DELIVERY_ANONYMIZED_SUBMODEL.URN_SEMANTIC_ID, hrefs.anonymizedHref(), variablesService.getDeliveryAnonymizedSubmodelApiAssetId()));
         log.debug("Created body for material {}\n{}", material.getOwnMaterialNumber(), body.toPrettyString());
         return body;
     }
@@ -132,10 +131,13 @@ public class DtrRequestBodyBuilder {
             specificAssetIdsArray.add(manufacturerPartIdObject);
             var manufacturerIdObject = createManufacturerIdObject(variablesService.getOwnBpnl(), partnerRefObjects);
             specificAssetIdsArray.add(manufacturerIdObject);
+            Map<String, List<String>> customerBpnlsGroupedByPartnerMaterialNumber = new LinkedHashMap<>();
             for (var mpr : mprs) {
-                var customerPartIdObject = createCustomerPartIdObject(mpr.getPartnerMaterialNumber(), mpr.getPartner().getBpnl());
-                specificAssetIdsArray.add(customerPartIdObject);
+                customerBpnlsGroupedByPartnerMaterialNumber.computeIfAbsent(mpr.getPartnerMaterialNumber(), key -> new ArrayList<>())  .add(mpr.getPartner().getBpnl());
             }
+            customerBpnlsGroupedByPartnerMaterialNumber.forEach((partnerMaterialNumber, customerBpnls) ->
+                specificAssetIdsArray.add(createCustomerPartIdObject(partnerMaterialNumber, customerBpnls))
+            );
         } else {
             log.error("Could not create request body: Missing product flag in material {}", material.getOwnMaterialNumber());
             return null;
@@ -144,24 +146,46 @@ public class DtrRequestBodyBuilder {
         var submodelDescriptorsArray = objectMapper.createArrayNode();
         body.set("submodelDescriptors", submodelDescriptorsArray);
 
-        String href = variablesService.getEdcDataplanePublicUrl();
-        href = href.endsWith("/") ? href : href + "/";
-        href += material.getMaterialNumberCx() + "/";
+        // the anonymized href can only carry one BPNL (see buildSubmodelHrefs); we use the first partner's BPNL
+        var hrefs = buildSubmodelHrefs(material.getMaterialNumberCx(), mprs.get(0).getPartner().getBpnl(), DirectionEnum.OUTBOUND);
 
-        // all api definitions follow the same syntax, but some need to be direction specific
-        String directionHref = href + DirectionCharacteristic.OUTBOUND + "/submodel";
-        href += "submodel";
-
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.ITEM_STOCK_SUBMODEL.URN_SEMANTIC_ID, directionHref, variablesService.getItemStockSubmodelApiAssetId()));
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.PRODUCTION_SUBMODEL.URN_SEMANTIC_ID, href, variablesService.getProductionSubmodelApiAssetId()));
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DELIVERY_SUBMODEL.URN_SEMANTIC_ID, href, variablesService.getDeliverySubmodelApiAssetId()));
-        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DAYS_OF_SUPPLY.URN_SEMANTIC_ID, directionHref, variablesService.getDaysOfSupplySubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.ITEM_STOCK_SUBMODEL.URN_SEMANTIC_ID, hrefs.directionHref(), variablesService.getItemStockSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.PRODUCTION_SUBMODEL.URN_SEMANTIC_ID, hrefs.href(), variablesService.getProductionSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DELIVERY_SUBMODEL.URN_SEMANTIC_ID, hrefs.href(), variablesService.getDeliverySubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DAYS_OF_SUPPLY.URN_SEMANTIC_ID, hrefs.directionHref(), variablesService.getDaysOfSupplySubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.ITEM_STOCK_ANONYMIZED_SUBMODEL.URN_SEMANTIC_ID, hrefs.anonymizedDirectionHref(), variablesService.getItemStockAnonymizedSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.DELIVERY_ANONYMIZED_SUBMODEL.URN_SEMANTIC_ID, hrefs.anonymizedHref(), variablesService.getDeliveryAnonymizedSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.PRODUCTION_ANONYMIZED_SUBMODEL.URN_SEMANTIC_ID, hrefs.anonymizedHref(), variablesService.getProductionAnonymizedSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.SINGLE_LEVEL_BOM_AS_PLANNED_SUBMODEL.URN_SEMANTIC_ID, hrefs.href(), variablesService.getSingleLevelBomAsPlannedSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createSubmodelObject(AssetType.SINGLE_LEVEL_USAGE_AS_PLANNED_SUBMODEL.URN_SEMANTIC_ID, hrefs.href(), variablesService.getSingleLevelUsageAsPlannedSubmodelApiAssetId()));
+        submodelDescriptorsArray.add(createPartTypeLegacySubmodelObject(material.getOwnMaterialNumber()));
         submodelDescriptorsArray.add(createPartTypeSubmodelObject(material.getOwnMaterialNumber()));
 
         log.debug("Created body for product {}\n{}", material.getOwnMaterialNumber(), body.toPrettyString());
         return body;
     }
 
+    private record SubmodelHrefs(String href, String directionHref, String anonymizedHref, String anonymizedDirectionHref) {
+    }
+
+    /**
+     * The anonymized submodels are only ever exposed via our own EDC; {@code partnerBpnl} is embedded as a path segment in their
+     * href so the respective Controller can identify which partner's data to serve.
+     * Access itself is still enforced by validating the edc-bpn header against the provider's own BPNL.
+     */
+    private SubmodelHrefs buildSubmodelHrefs(String pathSegment, String partnerBpnl, DirectionEnum direction) {
+        String base = variablesService.getEdcDataplanePublicUrl();
+        base = base.endsWith("/") ? base : base + "/";
+        base += pathSegment + "/";
+        String anonymizedBase = base + partnerBpnl + "/";
+
+        return new SubmodelHrefs(
+            base + "submodel",
+            base + direction + "/submodel",
+            anonymizedBase + "submodel",
+            anonymizedBase + direction + "/submodel"
+        );
+    }
 
     private ObjectNode createGenericIdObject(String name, String id, List<ObjectNode> refObjects) {
         var idObject = objectMapper.createObjectNode();
@@ -187,11 +211,16 @@ public class DtrRequestBodyBuilder {
     }
 
     private ObjectNode createCustomerPartIdObject(String customerPartId, String customerBpnl) {
-        return createGenericIdObject(CUSTOMER_PART_ID, customerPartId, List.of(createReferenceObject(customerBpnl)));
+        return createCustomerPartIdObject(customerPartId, List.of(customerBpnl));
     }
 
     private JsonNode createDigitalTwinObject(List<ObjectNode> refNodes) {
         return createGenericIdObject(DIGITAL_TWIN_TYPE, "PartType", refNodes);
+    }
+
+    private ObjectNode createCustomerPartIdObject(String customerPartId, List<String> customerBpnls) {
+        var refObjects = customerBpnls.stream().distinct().map(this::createReferenceObject).toList();
+        return createGenericIdObject(CUSTOMER_PART_ID, customerPartId, refObjects);
     }
 
     private ObjectNode createReferenceObject(String bpnl) {
@@ -238,6 +267,14 @@ public class DtrRequestBodyBuilder {
         securityObject.put("key", "NONE");
         securityObject.put("value", "NONE");
         return requestSubmodelObject;
+    }
+
+    private JsonNode createPartTypeLegacySubmodelObject(String materialId) {
+        String href = variablesService.getEdcDataplanePublicUrl();
+        href = href.endsWith("/") ? href : href + "/";
+        href += Base64.getEncoder().encodeToString(materialId.getBytes(StandardCharsets.UTF_8));
+        href += "/submodel";
+        return createSubmodelObject(AssetType.PART_TYPE_INFORMATION_LEGACY_SUBMODEL.URN_SEMANTIC_ID, href, variablesService.getPartTypeLegacySubmodelApiAssetId());
     }
 
     private JsonNode createPartTypeSubmodelObject(String materialId) {

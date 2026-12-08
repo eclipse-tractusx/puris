@@ -48,7 +48,6 @@ public class PatternStore {
      */
     public static final Pattern BPNA_PATTERN = Pattern.compile(BPNA_STRING);
 
-
     /**
      * Contains a Java-Regex-String that can be used to validate
      * BPNS numbers.
@@ -60,6 +59,12 @@ public class PatternStore {
      * It is constructed from the BPNS_STRING constant.
      */
     public static final Pattern BPNS_PATTERN = Pattern.compile(BPNS_STRING);
+
+    /**
+    * Contains a Java-Regex-String that can be used to validate
+    * that a string is not a valid BPNS number.
+    */
+    public static final String NOT_BPNS_STRING = "^(?!(?:" + BPNS_STRING + ")$).*";
 
     /**
      * Contains a Java-Regex-String that allows any combination of alphabetic characters,
@@ -114,5 +119,25 @@ public class PatternStore {
      */
     public final static Pattern URN_OR_UUID_PATTERN = Pattern.compile(URN_OR_UUID_STRING);
 
+    /**
+     * Contains a Java-Regex-String that matches a relative API path made up of one or more
+     * slash-separated segments of letters, digits and hyphens, e.g. "irs/policies" or
+     * "irs/recursive/chain-openings/grants". Disallows a leading or trailing slash, empty/double
+     * slashes, whitespace, and "."/".." traversal segments.
+     */
+    public final static String RELATIVE_PATH_STRING = "^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*(/[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*)*$";
+
+    /**
+     * Contains a Pattern that matches a relative API path.
+     * It is constructed from the RELATIVE_PATH_STRING constant.
+     */
+    public final static Pattern RELATIVE_PATH_PATTERN = Pattern.compile(RELATIVE_PATH_STRING);
+
+    /**
+     * Contains a Pattern that matches the four valid contexts of a Digital Twin Event message.
+     * "IndustryCore-DigitalTwinEvent-&lt;Operation&gt;:3.0.0", where the operation is one of
+     * ConnectToParent, ConnectToChild, SubmodelUpdate or Feedback.
+     */
+    public final static Pattern DIGITAL_TWIN_EVENT_CONTEXT_PATTERN = Pattern.compile("^IndustryCore-DigitalTwinEvent-(ConnectToParent|ConnectToChild|SubmodelUpdate|Feedback):3\\.0\\.0$");
 
 }

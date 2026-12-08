@@ -11,7 +11,7 @@ The subchapters give you an overview of needed configurations and how to get the
 respective deployment scenarios for further information.
 
 | Deployment Scenario                  | File                                                                              |
-|--------------------------------------|-----------------------------------------------------------------------------------|
+| ------------------------------------ | --------------------------------------------------------------------------------- |
 | Local / Spring                       | [application.properties](../../backend/src/main/resources/application.properties) |
 | Local / Docker Compose (Integration) | [docker-compose.yaml](../../local/docker-compose.yaml)                            |
 | Kubernetes / Helm                    | [README.md](../../charts/puris/README.md)                                         |
@@ -99,8 +99,8 @@ manage (all rights) client used by PURIS FOSS to create and manage digital twins
 In practice, the DTR reference implementation allows only one user, resulting in the following configuration:
 
 | Helm                       | Value to set                                                              |
-|----------------------------|---------------------------------------------------------------------------|
-| `clients.puris.id`        | ID of the manage client                                                   |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `clients.puris.id`         | ID of the manage client                                                   |
 | `clients.puris.secret`     | Secret of the manage client                                               |
 | `clients.edc.id`           | ID of the manage client                                                   |
 | `clients.edc.secret.alias` | **Path to secret in the vault** accessed by the edc for the manage client |
@@ -155,7 +155,7 @@ The table contains
 the puris defaults for release R24.05.
 
 | Helm                                        | Docker                              | Configuration          |
-|---------------------------------------------|-------------------------------------|------------------------|
+| ------------------------------------------- | ----------------------------------- | ---------------------- |
 | backend.puris.frameworkagreement.credential | PURIS_FRAMEWORKAGREEMENT_CREDENTIAL | DataExchangeGovernance |
 | backend.puris.frameworkagreement.version    | PURIS_FRAMEWORKAGREEMENT_VERSION    | 1.0                    |
 
@@ -174,7 +174,7 @@ in [ARC42 - Chapter 8](../architecture/08_concepts.md)),
 the following properties need to be configured. The table contains the puris defaults for release R24.05.
 
 | Helm                          | Docker                | Configuration |
-|-------------------------------|-----------------------|---------------|
+| ----------------------------- | --------------------- | ------------- |
 | backend.puris.purpose.name    | PURIS_PURPOSE_NAME    | cx.puris.base |
 | backend.puris.purpose.version | PURIS_PURPOSE_VERSION | 1             |
 
@@ -182,25 +182,156 @@ _**ATTENTION**: Usage Purposes are no credentials than can be enforced technical
 supported within Catena-X in the [odrl profile](https://github.com/catenax-eV/cx-odrl-profile/blob/main/profile.md)
 of the current release._
 
-## Configure ERP Update
+## Configure anonymized data exchange
 
-To use an ERP Adapter, you need to configure the information below `backend.puris.erpadapter`:
+To facilitate data exchange across multiple tiers, PURIS provides **anonymized versions** of selected PURIS data standards. The anonymized variants are meant to be consumed only through **your own EDC**, so that another application acting on your behalf can retrieve and forward the data further, without exposing sensitive identifiers to your direct partners. Partners can no longer pull anonymized submodels directly through their own EDC.
 
-| Helm                                     | Docker                           |
-|------------------------------------------|----------------------------------|
-| backend.puris.erpadapter.enabled         | PURIS_ERPADAPTER_ENABLED         |
-| backend.puris.erpadapter.url             | PURIS_ERPADAPTER_URL             |
-| backend.puris.erpadapter.authkey         | PURIS_ERPADAPTER_AUTHKEY         |
-| backend.puris.erpadapter.refreshinterval | PURIS_ERPADAPTER_REFRESHINTERVAL |
-| backend.puris.erpadapter.timelimit       | PURIS_ERPADAPTER_TIMELIMIT       |
+PURIS ensures that:
 
-The configuration of the refreshinterval and the timelimit are considered as follows:
+- anonymized semantic models are provided in the repository as `.ttl` files with JSON examples
+- anonymized DTOs and mappers exist (reusing existing delivery/production/stock logic)
+- **assets and DTR submodels are registered** for each anonymized data model
+- the submodel descriptor `href` contains the respective partner's BPNL as a path segment, and the backend rejects any request whose `edc-bpn` header does not match its own BPNL with `403 Forbidden`
 
-- timelimit: whenever an erp update has been scheduled, then it is scheduled for n days. It gets rescheduled for n days 
-whenever triggered. Thus, no further update will be done after n days of no trigger.
-- refreshinterval: defines in minutes after which time an update is performed for the scheduled updates.
+However contract definitions and policies are NOT created by PURIS for anonymized models so the operator must:
 
-Refer to the [helm chart's README](../../charts/puris/README.md) for further information.
+1. create the **access policy** and **contract policy** in the provider EDC, **scoped to the provider's own BPNL** (not the partner's), since only the provider's own EDC is allowed to negotiate and pull these assets
+2. create a **contract definition** per anonymized asset (or however you group contracts in your environment)
+
+This mirrors the standard setup flow, but uses the anonymized asset IDs / semantic IDs. From an operator's point of view, the implementation combines the following building blocks:
+
+1. a DTR entry for the digital twin shell and its anonymized submodel descriptor, whose `href` embeds the requesting partner's BPNL,
+2. a provider-side EDC asset exposing the anonymized submodel endpoint,
+3. provider-side access and contract policies restricted to the provider's own BPNL,
+4. a consumer-side contract negotiation and transfer process, performed by the provider's own EDC, to first resolve the submodel descriptor and then pull the anonymized submodel data.
+
+### Backend endpoints
+
+For each anonymized standard, PURIS exposes an endpoint that returns the anonymized SAMM e.g. `planned-production-output/anonymized/request/{materialNumberCx}/{partnerBpnl}/submodel/{representation}`. The `partnerBpnl` path segment identifies which partner's data to serve, while the `edc-bpn` request header is validated against the provider's own BPNL to ensure only the provider's own EDC can call the endpoint.
+
+### How to validate the setup
+
+Use the Bruno integration tests for anonymized exchange to validate:
+
+- provider catalog exposes anonymized assets
+- DTR contains anonymized submodel descriptors (by semantic ID) with the partner BPNL embedded in the `href`
+- contract negotiation + transfer succeed when performed through the **provider's own EDC**, and are rejected (`403`) when attempted through a partner's EDC
+- `$value` pull returns anonymized payloads
+
+## Configure Batch Update of Partner Related Data
+
+To use a batch to update the partner related data, you need to configure the information below `backend.puris.batch.partnerdataupdate`:
+
+| Helm                                                  | Docker                                               |
+| ----------------------------------------------------- | ---------------------------------------------------- |
+| backend.puris.batch.partnerdataupdate.enabled         | PURIS_BATCH_PARTNERDATAUPDATE_ENABLED                |
+| backend.puris.batch.partnerdataupdate.cron            | PURIS_BATCH_PARTNERDATAUPDATE_CRON                   |
+| backend.puris.batch.partnerdataupdate.cleanup.enabled | PURIS_BATCH_PARTNERDATAUPDATE_CLEANUP_ENABLED        |
+| backend.puris.batch.partnerdataupdate.cleanup.cron    | PURIS_BATCH_PARTNERDATAUPDATE_CLEANUP_CRON           |
+| backend.puris.batch.partnerdataupdate.retentiondays   | PURIS_BATCH_PARTNERDATAUPDATE_CLEANUP_RETENTION_DAYS |
+
+Please refer to helm charts [README.md](../../charts/puris/README.md) for further information. Cron definitions follow the common [crontab](https://www.manpagez.com/man/5/crontab/) definition.
+
+## Configure IRS Adapter
+
+The IRS adapter connects PURIS to an external [Item Relationship Service (IRS)](https://github.com/eclipse-tractusx/item-relationship-service).
+It is used to look up anonymized supply chain information across multiple tiers when a demand and capacity notification
+affects a material deep down in the supply chain. Refer to the [Arc42 chapter on the IRS adapter](../architecture/08_concepts.md#irs-adapter)
+for how the adapter works.
+
+> [!info]
+>
+> The IRS is **not** part of PURIS and must be deployed and operated separately. It must support recursive jobs and
+> chain opening grants for the use case `PURIS_ITEM_STOCK_ANONYMIZED_RECURSIVE`. The IRS consumes the anonymized PURIS
+> submodels through **your own EDC**, so the [anonymized data exchange](#configure-anonymized-data-exchange) has to be
+> set up as well.
+
+### Backend configuration
+
+Configure the following information below `backend.puris.irsadapter`:
+
+| Helm                                                       | Docker                                             | Default     | Description                                                                                                       |
+| ---------------------------------------------------------- | -------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| backend.puris.irsadapter.enabled                           | PURIS_IRSADAPTER_ENABLED                           | `false`     | Toggles usage of the IRS adapter.                                                                                 |
+| backend.puris.irsadapter.registerasset                     | PURIS_IRSADAPTER_REGISTERASSET                     | `true`      | Registers the EDC asset for the IRS recursive notification API on startup (see below).                            |
+| backend.puris.irsadapter.url                               | PURIS_IRSADAPTER_URL                               |             | Base URL of the IRS, including protocol (http/https).                                                             |
+| backend.puris.irsadapter.authkey                           | PURIS_IRSADAPTER_AUTHKEY                           | `x-api-key` | Header key used to authenticate at the IRS API.                                                                   |
+| backend.puris.irsadapter.adminauthsecret                   | PURIS_IRSADAPTER_ADMINAUTHSECRET                   |             | API key with IRS admin permissions. Used to register policies and to manage chain opening grants.                 |
+| backend.puris.irsadapter.authsecret                        | PURIS_IRSADAPTER_AUTHSECRET                        |             | API key with IRS view permissions. Used to create jobs and poll their status. Optional in helm (see below).       |
+| backend.puris.irsadapter.queue.pollintervalseconds         | PURIS_IRSADAPTER_QUEUE_POLL_INTERVAL_SECONDS       | `30`        | How often (seconds) the request queue checks for requests that are due to be sent.                                |
+| backend.puris.irsadapter.queue.maxattempts                 | PURIS_IRSADAPTER_QUEUE_MAX_ATTEMPTS                | `5`         | Maximum number of attempts (including the first) before a request is marked `FAILED`.                             |
+| backend.puris.irsadapter.queue.initialretrydelayseconds    | PURIS_IRSADAPTER_QUEUE_INITIAL_RETRY_DELAY_SECONDS | `30`        | Delay (seconds) before the first retry of a failed request.                                                       |
+| backend.puris.irsadapter.queue.backoffmultiplier           | PURIS_IRSADAPTER_QUEUE_BACKOFF_MULTIPLIER          | `2`         | Multiplier applied to the retry delay after each failed attempt.                                                  |
+| backend.puris.irsadapter.queue.maxretrydelayseconds        | PURIS_IRSADAPTER_QUEUE_MAX_RETRY_DELAY_SECONDS     | `3600`      | Upper bound (seconds) on the delay between two attempts.                                                          |
+| backend.puris.irsadapter.job.polldelayseconds              | PURIS_IRSADAPTER_JOB_POLL_DELAY_SECONDS            | `300`       | Delay (seconds) between two status polls of a running IRS job, starting after the job has been created.           |
+
+When using helm, note the following:
+
+- The adapter is only configured if `enabled` is `true` **and** both `url` and `adminauthsecret` are set. Otherwise no
+  IRS environment variables are passed to the backend and the adapter stays disabled.
+- Both secrets are stored in the backend's existing secret under the keys `puris-irsadapter-adminauthsecret` and
+  `puris-irsadapter-authsecret`. If `authsecret` is left empty, the `adminauthsecret` is used for all requests.
+
+When running the backend with Docker or Spring directly, set both `PURIS_IRSADAPTER_ADMINAUTHSECRET` and
+`PURIS_IRSADAPTER_AUTHSECRET` explicitly, because there is no fallback outside of helm.
+
+All requests to the IRS are sent asynchronously through a persistent queue. A failed request is retried with an
+exponential backoff: the n-th retry waits `initialretrydelayseconds * backoffmultiplier^(n-1)` seconds, capped at
+`maxretrydelayseconds`. With the defaults, retries happen after 30 s, 60 s, 120 s and 240 s; after the 5th failed
+attempt the request is marked `FAILED`. Admins can then retry it manually in the IRS Integration view (see
+[User Guide](../user/User_Guide.md#irs-integration)).
+
+### Frontend configuration
+
+The frontend shows the "IRS Integration" view only if the adapter is enabled. In helm, the frontend reuses
+`backend.puris.irsadapter.enabled`, so no extra configuration is needed. The frontend endpoints can be adjusted if
+needed:
+
+| Helm                                 | Docker                      | Default              |
+| ------------------------------------ | --------------------------- | -------------------- |
+| backend.puris.irsadapter.enabled     | IRS_ADAPTER_ENABLED         | `false`              |
+| frontend.puris.endpointIrsRootGrants    | ENDPOINT_IRS_ROOT_GRANTS    | `irs/root-grants`    |
+| frontend.puris.endpointIrsPartnerGrants | ENDPOINT_IRS_PARTNER_GRANTS | `irs/partner-grants` |
+| frontend.puris.endpointIrsJobs          | ENDPOINT_IRS_JOBS           | `irs/jobs`           |
+| frontend.puris.endpointIrsRequests      | ENDPOINT_IRS_REQUESTS       | `irs/requests`       |
+
+> [!info]
+>
+> When deploying with Docker, make sure `IRS_ADAPTER_ENABLED` (frontend) and `PURIS_IRSADAPTER_ENABLED` (backend)
+> have the same value. If only the frontend flag is set, the IRS view is shown but all its tables fail to load because
+> the backend rejects the requests with `403 Forbidden`.
+
+### What PURIS registers at the EDC
+
+If `registerasset` is `true` (default), PURIS registers the following at your EDC on startup, so that the IRS instances
+of other Catena-X members can send recursive requests to your IRS:
+
+- an asset for the IRS recursive notification API, with the asset ID configured in
+  `backend.puris.irsrecursivenotification.apiassetid` (default `irsrecursivenotification-api-asset`)
+- an access policy that only requires an active Catena-X membership, and a contract definition offering the asset to all
+  Catena-X members
+
+If this asset is already provided by other means, e.g. by another application on a shared EDC, set `registerasset` to
+`false`.
+
+### What PURIS registers at the IRS
+
+Once enabled, PURIS sends the following to the IRS without further manual steps:
+
+- **Policies**: when the EDC framework policies are registered on startup, PURIS also registers the PURIS framework
+  policy and the DTR framework policy in the IRS policy store, so that the IRS accepts these contracts during
+  negotiation. Currently this is only done for policy profile `2405`, because the IRS does not support `2509` policies yet.
+- **Chain opening grants**: created, updated and deleted automatically when data exchange requests for demand and
+  capacity notifications are approved, or when those notifications change or are resolved.
+- **Jobs**: created automatically once a data exchange request for a reported notification is finally approved. Admins
+  can also create jobs manually in the IRS Integration view.
+
+### How to validate the setup
+
+1. Open the "IRS Integration" view as a `PURIS_ADMIN` user. All four tables should load without an error message.
+2. Check the "Requests" table: the `POLICY_CREATE` requests should reach the status `SUCCEEDED`. If they stay `PENDING`
+   or turn `FAILED`, check the `Last Error` column. Typical causes are a wrong `url`, a wrong `authkey` or a secret
+   without admin permissions.
 
 ## Rate Limiting using nginx
 
@@ -377,8 +508,8 @@ manually.
 You can use this collection as an example for the REST API calls.
 
 | Interface                       | Route                     | Purpose                                                                                                        |
-|---------------------------------|---------------------------|----------------------------------------------------------------------------------------------------------------|
-| Material                        | /materials                | Add materials that are flagged as material or product with your material number                                | 
+| ------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Material                        | /materials                | Add materials that are flagged as material or product with your material number                                |
 | Partner                         | /partner                  | Add partners (customers / suppliers) with sites and addresses and edc Urls                                     |
 | Site                            | /partners/putSite         | Adds a site to a partner including addresses                                                                   |
 | Relationship Partner & Material | /materialpartnerrelations | Connect material and partner incl. partner-related material numbers and wether they supply or buy the material |
@@ -400,7 +531,7 @@ One may use the `StockView` related respectively the operational interfaces list
 adding the master data to e.g. regularly update / overwrite the existing data.
 
 | Interface                  | Route                      | Purpose                                                                       |
-|----------------------------|----------------------------|-------------------------------------------------------------------------------|
+| -------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
 | Product Stock              | /stockView/product-stocks  | Add stocks allocated to your customer                                         |
 | Material Stock             | /stockView/material-stocks | Add stocks allocated to your supplier                                         |
 | Short-Term Material Demand | /demand                    | Add allocated demands for your supplier                                       |

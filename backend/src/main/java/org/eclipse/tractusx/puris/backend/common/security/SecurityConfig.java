@@ -19,8 +19,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 package org.eclipse.tractusx.puris.backend.common.security;
-
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
@@ -114,15 +112,27 @@ public class SecurityConfig {
                         "/production/**",
                         "/delivery/**",
                         "/demand/**",
+                        "/data-exchange-request/**",
+                        "/data-exchange-approval/**",
                         "/demand-and-capacity-notification/**",
+                        "/digital-twin-events/**",
+                        "/aggregated-data/**",
                         "/planned-production/**",
                         "/material-demand/**",
                         "/delivery-information/**",
                         "/days-of-supply/**",
+                        "/single-level-bom-as-planned/**",
+                        "/single-level-usage-as-planned/**",
                         "/edc/**",
                         "/erp-adapter/**",
+                        "/irs/root-grants/**",
+                        "/irs/partner-grants/**",
+                        "/irs/requests/**",
                         "/parttypeinformation/**",
-                        "/files/**"
+                        "/files/**",
+                        "/batch/**",
+                        "/material-relations/**",
+                        "/irs/jobs/**"
                     )
                     .authenticated()
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/health/**").permitAll()

@@ -20,17 +20,8 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 */
 
-import { useEffect, useState } from 'react';
-import {
-    Dialog,
-    DialogTitle,
-    Grid,
-    Button,
-    Stack,
-    FormLabel,
-    Box,
-    capitalize,
-} from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
+import { Dialog, DialogTitle, Grid, Button, Stack, FormLabel, Box, capitalize } from '@mui/material';
 import { Input } from '@catena-x/portal-shared-components';
 import { LabelledAutoComplete } from '@components/ui/LabelledAutoComplete';
 import { DateTime } from '@components/ui/DateTime';
@@ -38,12 +29,15 @@ import { Save, Close } from '@mui/icons-material';
 import { Production } from '@models/types/data/production';
 import { UNITS_OF_MEASUREMENT } from '@models/constants/uom';
 import { getUnitOfMeasurement, isValidOrderReference } from '@util/helpers';
-import { usePartners } from '@features/stock-view/hooks/usePartners';
-import { postProduction, updateProduction } from '@services/productions-service';
+import { usePartners } from '@hooks/usePartners';
+import { postProduction, putProduction, updateProduction } from '@services/productions-service';
 import { useNotifications } from '@contexts/notificationContext';
 import { GridItem } from '@components/ui/GridItem';
+import { withDefaultProductionTime } from '@util/production-helpers';
+import { ConfirmUpdateDialog, ConfirmUpdateHandle } from './UpdateModal';
+import { UUID } from 'crypto';
 import { useSiteDesignations } from '../hooks/useSiteDesignations';
-import { DirectionType } from '@models/types/erp/directionType';
+import { DirectionType } from '@models/types/data/directionType';
 import { Site } from '@models/types/edc/site';
 
 type ProductionCategoryCreationModalProps = {
@@ -57,22 +51,19 @@ const isValidProduction = (production: Partial<Production>) =>
     production &&
     production.productionSiteBpns &&
     production.estimatedTimeOfCompletion &&
-    typeof production.quantity === 'number' && production.quantity >= 0 &&
+    typeof production.quantity === 'number' &&
+    production.quantity >= 0 &&
     production.measurementUnit &&
     production.partner &&
     isValidOrderReference(production);
 
-export const PlannedProductionCreationModal = ({
-    open,
-    production,
-    onClose,
-    onSave,
-}: ProductionCategoryCreationModalProps) => {
+export const PlannedProductionCreationModal = ({ open, production, onClose, onSave }: ProductionCategoryCreationModalProps) => {
     const [temporaryProduction, setTemporaryProduction] = useState<Partial<Production>>(production ?? {});
     const { partners } = usePartners('product', temporaryProduction?.material?.materialNumberSupplier ?? null);
     const { siteDesignations } = useSiteDesignations(production?.material?.ownMaterialNumber ?? null, DirectionType.Outbound);
     const { notify } = useNotifications();
     const [formError, setFormError] = useState(false);
+    const confirmRef = useRef<ConfirmUpdateHandle>(null);
     const [originalData, setOriginalData] = useState<Partial<Production>>(production ?? {});
     const mode = temporaryProduction?.uuid ? 'edit' : 'create';
     const isFormChanged = JSON.stringify(temporaryProduction) !== JSON.stringify(originalData);
@@ -108,20 +99,59 @@ export const PlannedProductionCreationModal = ({
                     description: successDescription,
                     severity: 'success',
                 });
+                handleClose();
             })
-            .catch((error) => {
-                notify({
-                    title: error.status === 409 ? 'Conflict' : 'Error requesting update',
-                    description: error.status === 409 ? 'Production conflicting with an existing one' : error.error,
-                    severity: 'error',
-                });
-            })
-            .finally(() => handleClose());
+            .catch(async (error) => {
+                if (error?.status === 409) {
+                    const existing: UUID | undefined = error?.existingId ?? undefined;
+                    if (!existing) {
+                        notify({
+                            title: 'Conflict',
+                            description: 'Date conflicting with another Production',
+                            severity: 'error',
+                        });
+                        return;
+                    }
+                    const message =
+                        `There is already a production matching your criteria with a quantity ` +
+                        `${error?.quantity} ${UNITS_OF_MEASUREMENT.find((u) => u.key === error?.measurementUnit)?.value ?? error?.measurementUnit}. ` +
+                        `Do you want to update to ${temporaryProduction.quantity} ${UNITS_OF_MEASUREMENT.find((u) => u.key === temporaryProduction.measurementUnit)?.value ?? temporaryProduction.measurementUnit}?`;
+                    const confirmed = await confirmRef.current?.open({ message });
+                    if (confirmed) {
+                        try {
+                            const updated = await putProduction({
+                                ...temporaryProduction,
+                                uuid: existing,
+                                lastUpdatedOnDateTime: new Date().toISOString(),
+                            });
+                            onSave(updated);
+                            notify({
+                                title: 'Production Updated',
+                                description: 'The production has been updated successfully',
+                                severity: 'success',
+                            });
+                            handleClose();
+                        } catch (e: any) {
+                            notify({
+                                title: 'Error updating',
+                                description: e?.error ?? 'Unexpected error',
+                                severity: 'error',
+                            });
+                        }
+                    }
+                } else {
+                    notify({
+                        title: 'Error requesting update',
+                        description: error.error,
+                        severity: 'error',
+                    });
+                }
+            });
     };
 
     const handleClose = () => {
         setFormError(false);
-        setTemporaryProduction({})
+        setTemporaryProduction({});
         onClose();
     };
 
@@ -167,11 +197,16 @@ export const PlannedProductionCreationModal = ({
                         <DateTime
                             label="Estimated Completion Time*"
                             placeholder="Pick Production Date"
-                            locale="de"
                             error={formError}
                             value={temporaryProduction.estimatedTimeOfCompletion ?? null}
                             onValueChange={(date) =>
-                                setTemporaryProduction({ ...temporaryProduction, estimatedTimeOfCompletion: date ?? undefined })
+                                setTemporaryProduction({
+                                    ...temporaryProduction,
+                                    estimatedTimeOfCompletion:
+                                        temporaryProduction.estimatedTimeOfCompletion == null
+                                            ? withDefaultProductionTime(date)
+                                            : (date ?? undefined),
+                                })
                             }
                         />
                     </Grid>
@@ -204,7 +239,10 @@ export const PlannedProductionCreationModal = ({
                             onChange={(_, value) => setTemporaryProduction((curr) => ({ ...curr, measurementUnit: value?.key }))}
                             value={
                                 temporaryProduction.measurementUnit
-                                    ? { key: temporaryProduction.measurementUnit, value: getUnitOfMeasurement(temporaryProduction.measurementUnit) }
+                                    ? {
+                                          key: temporaryProduction.measurementUnit,
+                                          value: getUnitOfMeasurement(temporaryProduction.measurementUnit),
+                                      }
                                     : null
                             }
                             isOptionEqualToValue={(option, value) => option?.key === value?.key}
@@ -230,7 +268,9 @@ export const PlannedProductionCreationModal = ({
                             type="text"
                             error={formError && !isValidOrderReference(temporaryProduction)}
                             value={temporaryProduction.customerOrderPositionNumber ?? ''}
-                            onChange={(e) => setTemporaryProduction({ ...temporaryProduction, customerOrderPositionNumber: e.target.value })}
+                            onChange={(e) =>
+                                setTemporaryProduction({ ...temporaryProduction, customerOrderPositionNumber: e.target.value })
+                            }
                             data-testid="production-customer-order-position-field"
                         />
                     </Grid>
@@ -260,6 +300,7 @@ export const PlannedProductionCreationModal = ({
                     </Button>
                 </Box>
             </Stack>
+            <ConfirmUpdateDialog ref={confirmRef} />
         </Dialog>
     );
 };

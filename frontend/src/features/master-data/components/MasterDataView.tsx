@@ -23,6 +23,7 @@ import { Table } from '@catena-x/portal-shared-components';
 import { useTitle } from '@contexts/titleProvider';
 import { ConfidentialBanner } from '@components/ConfidentialBanner';
 import { useCallback, useEffect, useState } from 'react';
+import { InfoButton } from '@components/ui/InfoButton';
 import { MaterialInformationModal } from './MaterialModal';
 import { Material } from '@models/types/data/stock';
 import { getAllMaterials, postMaterial } from '@services/materials-service';
@@ -35,6 +36,11 @@ import { MaterialPartnerRelation } from '@models/types/data/material-partner-rel
 import { getAllMaterialPartnerRelations, postMaterialPartnerRelation } from '@services/material-partner-relation-service';
 import { MaterialPartnerRelationModal } from './MaterialpartnerRelationModal';
 import { BPNS } from '@models/types/edc/bpn';
+import { MaterialRelation } from '@models/types/data/material-relation';
+import { getAllMaterialRelations, postMaterialRelation } from '@services/material-relation-service';
+import { MaterialRelationModal } from './MaterialRelationsModal';
+import { getUnitOfMeasurement } from '@util/helpers';
+import { formatDate, formatTime } from '@util/date-format';
 
 const getDirectionLabel = (row: Material): string => {
     if (row.materialFlag && row.productFlag) return 'Bidirectional';
@@ -69,6 +75,7 @@ const createParnerColumns = () => {
     return [
         { headerName: 'Partner Name', field: 'name', flex: 1 },
         { headerName: 'BPNL', field: 'bpnl', flex: 1.5 },
+        { headerName: 'EDC URL', field: 'edcUrl', flex: 1.5 },
         {
             field: 'addresses',
             headerName: 'Addresses',
@@ -78,10 +85,9 @@ const createParnerColumns = () => {
                 const { addresses } = data.row;
                 if (!addresses || addresses.length === 0) {
                     return (
-                        <Box display="flex" alignItems="center" justifyContent="center" width="100%" height="100%">-</Box>
+                        <Box display="flex" alignItems="center" width="100%" height="100%">-</Box>
                     );
                 }
-
                 return (
                     <Box
                         display="flex"
@@ -114,7 +120,6 @@ const createParnerColumns = () => {
                         <Box display="flex" alignItems="center" justifyContent="center" width="100%" height="100%">-</Box>
                     );
                 }
-
                 return (
                     <Box
                         display="flex"
@@ -140,9 +145,11 @@ export const MasterDataView = () => {
     const [materialModalOpen, setMaterialModalOpen] = useState<boolean>(false);
     const [partnerModalOpen, setPartnerModalOpen] = useState<boolean>(false);
     const [mprModalOpen, setMprModalOpen] = useState<boolean>(false);
+    const [mrModalOpen, setMrModalOpen] = useState<boolean>(false);
     const [materials, setMaterials] = useState<Material[]>([]);
     const [partners, setPartners] = useState<Partner[]>([]);
     const [mprs, setMprs] = useState<MaterialPartnerRelation[]>([]);
+    const [mrs, setMrs] = useState<MaterialRelation[]>([]);
     const { setTitle } = useTitle();
 
     const fetchMaterials = useCallback(async () => {
@@ -169,6 +176,14 @@ export const MasterDataView = () => {
         }
     }, []);
 
+    const fetchMrs = useCallback(async () => {
+        try {
+            setMrs(await getAllMaterialRelations());
+        } catch (error) {
+            console.error(error);
+        }
+    }, []);
+
     const handleSaveMaterial = async (material: Partial<Material>) => {
         await postMaterial(material);
         await fetchMaterials();
@@ -184,12 +199,18 @@ export const MasterDataView = () => {
         await fetchMprs();
     };
 
+    const handleSaveMr = async (mr: Partial<MaterialRelation>) => {
+        await postMaterialRelation(mr);
+        await fetchMrs();
+    };
+
     useEffect(() => {
         setTitle('Materials');
         fetchMaterials();
         fetchPartners();
         fetchMprs();
-    }, [setTitle, fetchMaterials, fetchPartners, fetchMprs]);
+        fetchMrs();
+    }, [setTitle, fetchMaterials, fetchPartners, fetchMprs, fetchMrs]);
 
     return (
         <>
@@ -209,12 +230,34 @@ export const MasterDataView = () => {
                     columns={[
                         { headerName: 'Material Number', field: 'ownMaterialNumber', flex: 1 },
                         { headerName: 'Name', field: 'name', flex: 1.5 },
-                        { headerName: 'Global Asset Id', field: 'materialNumberCx', flex: 1 },
+                        {
+                            headerName: 'Global Asset Id',
+                            field: 'materialNumberCx',
+                            flex: 1,
+                            renderCell: (data: { row: Material }) => {
+                                const direction = getDirectionLabel(data.row);
+                                if (direction === 'Inbound' || direction === 'Unknown') {
+                                    return (
+                                        <Box display="flex" alignItems="center" gap={0.5} width="100%" height="100%">
+                                            <span>-</span>
+                                            <InfoButton text="For inbound materials, Global Asset Id depends on the material partner relation." />
+                                        </Box>
+                                    );
+                                }
+                                return (
+                                    <Box display="flex" alignItems="center" width="100%" height="100%">
+                                        {data.row.materialNumberCx ?? '-'}
+                                    </Box>
+                                );
+                            },
+                        },
                         { headerName: 'Direction', field: 'direction', flex: 1, valueGetter: (params) => getDirectionLabel(params.row) },
                     ]}
                     rows={materials ?? []}
                     getRowId={(row) => row.ownMaterialNumber}
                     noRowsMsg='No materials found'
+                    getRowHeight={() => "auto"}
+                    rowSelection={false}
                 />
 
                 <Stack width='100%' direction="row" justifyContent="end" alignItems="center">
@@ -231,6 +274,8 @@ export const MasterDataView = () => {
                     rows={partners ?? []}
                     getRowId={(row) => row.uuid}
                     noRowsMsg='No partners found'
+                    getRowHeight={() => "auto"}
+                    rowSelection={false}
                 />
 
                 <Stack width='100%' direction="row" justifyContent="end" alignItems="center">
@@ -245,6 +290,18 @@ export const MasterDataView = () => {
                     title="Material Partner Relations"
                     columns={[
                         { headerName: 'Material Number', field: 'ownMaterialNumber', flex: 1 },
+                        {
+                            headerName: 'Global Asset Id',
+                            field: 'globalAssetId',
+                            flex: 1,
+                            valueGetter: (params) => {
+                                if (params.row.partnerSuppliesMaterial) {
+                                    return params.row.partnerCXNumber ?? '-';
+                                }
+                                const material = materials.find((m) => m.ownMaterialNumber === params.row.ownMaterialNumber);
+                                return material?.materialNumberCx ?? '-';
+                            },
+                        },
                         { headerName: 'Partner BPNL', field: 'partnerBpnl', flex: 1 },
                         { headerName: 'Partner Material Number', field: 'partnerMaterialNumber', flex: 1 },
                         {
@@ -277,6 +334,73 @@ export const MasterDataView = () => {
                     rows={mprs ?? []}
                     getRowId={(row) => row.ownMaterialNumber + '-' + row.partnerBpnl}
                     noRowsMsg='No material partner relations found.'
+                    getRowHeight={() => "auto"}
+                    rowSelection={false}
+                />
+
+                <Stack width='100%' direction="row" justifyContent="end" alignItems="center">
+                    {<Button variant="contained" sx={{ display: 'flex', gap: '.5rem' }} onClick={() => {
+                        setMrModalOpen(true);
+                    }}>
+                        <Add></Add> New Material Relation
+                    </Button>}
+                </Stack>
+
+                <Table
+                    title="Material Relations"
+                    columns={[
+                        { headerName: 'Parent Material Number', field: 'parentOwnMaterialNumber', flex: 1 },
+                        { headerName: 'Child Material Number', field: 'childOwnMaterialNumber', flex: 1 },
+                        {
+                            headerName: 'Quantity',
+                            field: 'quantity',
+                            flex: 1,
+                            renderCell: (data: { row: MaterialRelation }) => {
+                                return (
+                                    <Box display="flex" textAlign="center" alignItems="center" width="100%" height="100%">
+                                        {`${data.row.quantity} ${getUnitOfMeasurement(data.row.measurementUnit)}`}
+                                    </Box>
+                                );
+                            },
+                        },
+                        {
+                            headerName: 'Valid From',
+                            field: 'validFrom',
+                            flex: .5,
+                            renderCell: (data: { row: MaterialRelation }) => 
+                                <Box>
+                                    {
+                                        data.row.validFrom ? (
+                                            <Stack display="flex" width="100%" height="100%">
+                                                <Box>{formatDate(data.row.validFrom)}</Box>
+                                                <Box>{formatTime(data.row.validFrom)}</Box>
+                                            </Stack>
+                                        ) : <Typography variant="body2"> - </Typography>
+                                    }
+                                </Box>
+                        },
+                        {
+                            headerName: 'Valid To',
+                            field: 'validTo',
+                            flex: .5,
+                            renderCell: (data: { row: MaterialRelation }) => 
+                                <Box>
+                                    {
+                                        data.row.validTo ? (
+                                            <Stack display="flex" width="100%" height="100%">
+                                                <Box>{formatDate(data.row.validTo)}</Box>
+                                                <Box>{formatTime(data.row.validTo)}</Box>
+                                            </Stack>
+                                        ) : <Typography variant="body2"> - </Typography>
+                                    }
+                                </Box>
+                        },
+                    ]}
+                    rows={mrs ?? []}
+                    getRowId={(row) => row.parentOwnMaterialNumber + '-' + row.childOwnMaterialNumber}
+                    noRowsMsg='No material relations found.'
+                    getRowHeight={() => 'auto'}
+                    rowSelection={false}
                 />
             </Stack>
 
@@ -300,6 +424,14 @@ export const MasterDataView = () => {
                 materials={materials}
                 partners={partners}
                 mprs={mprs}
+            />
+
+            <MaterialRelationModal
+                open={mrModalOpen}
+                onClose={() => setMrModalOpen(false)}
+                onSave={handleSaveMr}
+                allMaterials={materials}
+                mrs={mrs}
             />
         </>
     );

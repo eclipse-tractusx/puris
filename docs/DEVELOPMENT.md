@@ -93,21 +93,6 @@ cd frontend
 eclipseDashTool package-lock.json -project automotive.tractusx -summary ../DEPENDENCIES_FRONTEND -batch 100
 ```
 
-### mock-util-service
-
-Temprorary also the mock-util-service needs to be kept up to date. First add the alias same as for frontend to your
-`.bashrc` and then use the following command:
-
-```shell
-cd local/iam-mock
-cat requirements.txt | grep -v \# \
-| sed -E -e 's|([^= ]+)==([^= ]+)|pypi/pypi/-/\1/\2|' -e 's| ||g' \
-| sort | uniq \
-| eclipseDashTool -project automotive.tractusx -summary DEPENDENCIES -
-```
-
-Note: Dash action provided by eclipse-tractusx/sig-infra does not provide to opportunity for python.
-
 ## Frontend container building workaround to use environment variables for vue
 
 ### The mechanism for docker is the following:
@@ -173,6 +158,33 @@ sudo vim /etc/hosts
 >> add entry for frontend "<cluster ip> <frontend-url.top-level-domain>"
 >> add entry for backend "<cluster ip> <backend-url.top-level-domain>"
 >> :wq! (save changes)
+```
+
+Or as two lines
+
+```shell
+echo "$(minikube ip) your-frontend-host-address.com" | sudo tee -a /etc/hosts
+echo "$(minikube ip) your-backend-host-address.com" | sudo tee -a /etc/hosts
+```
+
+The following command may be used to install the application with a dev image
+
+```shell
+helm install puris tractusx-dev/puris \
+--namespace puris-test \
+--create-namespace \
+--set frontend.ingress.enabled=true \
+--set backend.ingress.enabled=true \
+--set backend.puris.existingSecret=puris-secret-backend-puris \
+--set postgresql.auth.existingSecret=puris-backend-postgresql \
+--set postgresql.auth.username=user \
+--set postgresql.auth.password=pass \
+--set postgresql.auth.passwordPostgress=passw \
+--set postgresql.auth.database=db \
+--set frontend.image.tag=dev \
+--set frontend.image.repository=puris-frontend \
+--set backend.image.tag=dev \
+--set backend.image.repository=puris-backend
 ```
 
 Done! The applications should be available at:
@@ -369,6 +381,12 @@ In case the controller interfaces were changed during the update, you need to up
 python3 generate_open_api_yaml.py
 ```
 
+## Migrations
+
+If you make changes that have an impact on existing deployments please update the [Migration Guide](./admin/Migration_Guide.md) accordingly. The documentation should include what has changed and which steps, if any, have to be taken.
+
+When thinking about migrations please consider the option to automatically validate the current state and migrate if necessary using [MigrationTaskCommandLineRunner](/backend/src/main/java/org/eclipse/tractusx/puris/backend/MigrationTaskCommandLineRunner.java). If you do, please add a new `MigrationTask` to the liquibase changelog if none have been added for this version.
+
 # Notes on the release
 
 ## Run helm test locally for n kubernetes versions
@@ -405,7 +423,7 @@ Bruno allows to specify tags in the meta information per request. In the [integr
 | share-enablement-services | Use this tag in requests that create DTR entries and EDC Assets, Contracts and Transfers to simulate deployment scenarios of a shared environment.            |
 | admin                     | Use this tag in requests you use for debugging. This way we can include common requests in the bruno collection without running those during test automation. |
 
-All other requests are considered as common test to run during test automation (see [integration test documentation](../local/postman/README.md)).
+All other requests are considered as common test to run during test automation (see [integration test documentation](../local/bruno/puris-integration-test/README.md)).
 
 As of this release, `generate-keys.sh` automatically writes a `.env` file into the Bruno collection root (e.g. `local/bruno/.env`).  
 This file contains only sensitive API keys and client secrets required for running Bruno requests locally. The .env file is automatically added to .gitignore. Do not commit this file.

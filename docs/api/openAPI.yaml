@@ -40,6 +40,104 @@ components:
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
       type: object
+    AggregatedMaterialDataDto:
+      additionalProperties: false
+      properties:
+        childMaterialData:
+          items:
+            $ref: '#/components/schemas/AggregatedMaterialDataNodeDto'
+          maxItems: 50
+          type: array
+        jobId:
+          format: uuid
+          maxItems: 50
+          type: string
+        ownMaterialNumber:
+          maxItems: 50
+          type: string
+        sourceDisruptionId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      type: object
+    AggregatedMaterialDataNodeDto:
+      additionalProperties: false
+      properties:
+        deliveries:
+          items:
+            $ref: '#/components/schemas/ReportedAnonymizedDelivery'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        externalMaterialName:
+          maxItems: 50
+          type: string
+        externalMaterialNumber:
+          maxItems: 50
+          type: string
+        measurementUnit:
+          enum:
+          - unit:piece
+          - unit:set
+          - unit:pair
+          - unit:page
+          - unit:cycle
+          - unit:kilowattHour
+          - unit:gram
+          - unit:kilogram
+          - unit:tonneMetricTon
+          - unit:tonUsOrShortTonUkorus
+          - unit:ounceAvoirdupois
+          - unit:pound
+          - unit:metre
+          - unit:centimetre
+          - unit:kilometre
+          - unit:inch
+          - unit:foot
+          - unit:yard
+          - unit:squareCentimetre
+          - unit:squareMetre
+          - unit:squareInch
+          - unit:squareFoot
+          - unit:squareYard
+          - unit:cubicCentimetre
+          - unit:cubicMetre
+          - unit:cubicInch
+          - unit:cubicFoot
+          - unit:cubicYard
+          - unit:litre
+          - unit:millilitre
+          - unit:hectolitre
+          - unit:secondUnitOfTime
+          - unit:minuteUnitOfTime
+          - unit:hourUnitOfTime
+          - unit:day
+          maxItems: 50
+          type: string
+        productions:
+          items:
+            $ref: '#/components/schemas/ReportedAnonymizedProduction'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        quantity:
+          format: double
+          type: number
+        stocks:
+          items:
+            $ref: '#/components/schemas/ReportedAnonymizedStock'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      type: object
     AllocatedDaysOfSupply:
       additionalProperties: false
       properties:
@@ -89,24 +187,184 @@ components:
       - plannedProductionQuantity
       - productionSiteBpns
       type: object
+    AllocatedPlannedProductionOutputAnonymized:
+      additionalProperties: false
+      properties:
+        estimatedTimeOfCompletion:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastUpdatedOnDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        plannedProductionQuantity:
+          $ref: '#/components/schemas/ItemQuantityEntity'
+        productionSiteBpnsAnonymized:
+          maxItems: 50
+          type: string
+      required:
+      - estimatedTimeOfCompletion
+      - lastUpdatedOnDateTime
+      - plannedProductionQuantity
+      - productionSiteBpnsAnonymized
+      type: object
+    AllocatedStockAnonymized:
+      additionalProperties: false
+      properties:
+        isBlocked:
+          type: boolean
+        lastUpdatedOnDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        quantityOnAllocatedStock:
+          $ref: '#/components/schemas/ItemQuantityEntity'
+        stockLocationBPNSAnonymized:
+          maxItems: 50
+          type: string
+      required:
+      - isBlocked
+      - lastUpdatedOnDateTime
+      - quantityOnAllocatedStock
+      - stockLocationBPNSAnonymized
+      type: object
+    ChildData:
+      additionalProperties: false
+      properties:
+        businessPartner:
+          maxItems: 50
+          pattern: ^BPNL[0-9a-zA-Z]{12}$
+          type: string
+        catenaXId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        createdOn:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastModifiedOn:
+          format: date-time
+          maxItems: 50
+          type: string
+        quantity:
+          $ref: '#/components/schemas/ItemQuantityEntity'
+        validityPeriod:
+          $ref: '#/components/schemas/ValidityPeriodEntity'
+      required:
+      - businessPartner
+      - catenaXId
+      - createdOn
+      - quantity
+      type: object
     Classification:
       additionalProperties: false
       properties:
-        classificationDescription:
+        description:
           maxItems: 50
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
-        classificationID:
+        id:
           maxItems: 50
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
-        classificationStandard:
+        standard:
           maxItems: 50
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
       required:
-      - classificationID
-      - classificationStandard
+      - id
+      - standard
+      type: object
+    DataExchangeApprovalDto:
+      additionalProperties: false
+      properties:
+        approvalId:
+          maxItems: 50
+          type: string
+        approvedTypes:
+          items:
+            enum:
+            - n-tier
+            maxItems: 50
+            type: string
+          maxItems: 50
+          type: array
+        dataExchangeRequestId:
+          maxItems: 50
+          type: string
+        finalized:
+          type: boolean
+        isFinalized:
+          type: boolean
+        timestamp:
+          format: date-time
+          maxItems: 50
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      required:
+      - approvedTypes
+      - dataExchangeRequestId
+      - isFinalized
+      type: object
+    DataExchangeRequestDto:
+      additionalProperties: false
+      properties:
+        criticality:
+          enum:
+          - high
+          - medium
+          - low
+          maxItems: 50
+          type: string
+        desiredEndDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        desiredStartDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        notificationId:
+          format: uuid
+          maxItems: 50
+          type: string
+        relatedDataExchangeRequestId:
+          maxItems: 50
+          type: string
+        requestId:
+          maxItems: 50
+          type: string
+        requestedTypes:
+          items:
+            enum:
+            - n-tier
+            maxItems: 50
+            type: string
+          maxItems: 50
+          type: array
+        text:
+          maxItems: 50
+          type: string
+        timestamp:
+          format: date-time
+          maxItems: 50
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      required:
+      - criticality
+      - desiredEndDateTime
+      - desiredStartDateTime
+      - notificationId
+      - requestedTypes
+      - text
       type: object
     DataImportError:
       additionalProperties: false
@@ -156,6 +414,35 @@ components:
       - allocatedDaysOfSupply
       - direction
       - materialGlobalAssetId
+      type: object
+    DeliveryAnonymized:
+      additionalProperties: false
+      properties:
+        deliveryQuantity:
+          $ref: '#/components/schemas/ItemQuantityEntity'
+        destinationBpnsAnonymized:
+          maxItems: 50
+          type: string
+        lastUpdatedOnDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        originBpnsAnonymized:
+          maxItems: 50
+          type: string
+        transitEvents:
+          items:
+            $ref: '#/components/schemas/TransitEvent'
+          maxItems: 2
+          minItems: 1
+          type: array
+          uniqueItems: true
+      required:
+      - deliveryQuantity
+      - destinationBpnsAnonymized
+      - lastUpdatedOnDateTime
+      - originBpnsAnonymized
+      - transitEvents
       type: object
     DeliveryDto:
       additionalProperties: false
@@ -308,6 +595,23 @@ components:
       required:
       - materialGlobalAssetId
       - positions
+      type: object
+    DeliveryInformationAnonymized:
+      additionalProperties: false
+      properties:
+        deliveries:
+          items:
+            $ref: '#/components/schemas/DeliveryAnonymized'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        materialGlobalAssetIdAnonymized:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+      required:
+      - deliveries
+      - materialGlobalAssetIdAnonymized
       type: object
     Demand:
       additionalProperties: false
@@ -565,6 +869,180 @@ components:
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
       type: object
+    IrsChainOpeningGrantDto:
+      additionalProperties: false
+      properties:
+        allowedBpnlSet:
+          items:
+            maxItems: 50
+            pattern: ^BPNL[0-9a-zA-Z]{12}$
+            type: string
+          maxItems: 50
+          type: array
+        globalAssetId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        reportedNotificationIds:
+          items:
+            format: uuid
+            maxItems: 50
+            type: string
+          maxItems: 50
+          type: array
+        requesterBpn:
+          maxItems: 50
+          pattern: ^BPNL[0-9a-zA-Z]{12}$
+          type: string
+        sourceDisruptionId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        syncStatus:
+          enum:
+          - NOT_SYNCED
+          - PENDING
+          - SYNCED
+          - DELETED
+          - OUT_OF_SYNC
+          maxItems: 50
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+        validFrom:
+          format: date-time
+          maxItems: 50
+          type: string
+        validTo:
+          format: date-time
+          maxItems: 50
+          type: string
+      type: object
+    IrsJobCreationDto:
+      additionalProperties: false
+      properties:
+        rootGrantUuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      required:
+      - rootGrantUuid
+      type: object
+    IrsJobDto:
+      additionalProperties: false
+      properties:
+        jobId:
+          format: uuid
+          maxItems: 50
+          type: string
+        ownMaterialNumber:
+          maxItems: 50
+          type: string
+        requestStatus:
+          enum:
+          - PENDING
+          - SUCCEEDED
+          - FAILED
+          - CANCELLED
+          maxItems: 50
+          type: string
+        sourceDisruptionId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        state:
+          enum:
+          - UNSAVED
+          - INITIAL
+          - RUNNING
+          - TRANSFERS_FINISHED
+          - COMPLETED
+          - CANCELED
+          - ERROR
+          maxItems: 50
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      type: object
+    IrsQueuedRequestDto:
+      additionalProperties: false
+      properties:
+        attemptCount:
+          format: int32
+          type: integer
+        body:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        createdAt:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastAttemptAt:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastErrorMessage:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        linkedEntityUuid:
+          format: uuid
+          maxItems: 50
+          type: string
+        maxAttempts:
+          format: int32
+          type: integer
+        method:
+          enum:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          maxItems: 50
+          type: string
+        nextAttemptAt:
+          format: date-time
+          maxItems: 50
+          type: string
+        path:
+          maxItems: 50
+          pattern: ^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*(/[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*)*$
+          type: string
+        queryParams:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        status:
+          enum:
+          - PENDING
+          - SUCCEEDED
+          - FAILED
+          - CANCELLED
+          maxItems: 50
+          type: string
+        type:
+          enum:
+          - POLICY_CREATE
+          - CHAIN_OPENING_ROOT_GRANT_CREATE
+          - CHAIN_OPENING_ROOT_GRANT_UPDATE
+          - CHAIN_OPENING_ROOT_GRANT_DELETE
+          - CHAIN_OPENING_PARTNER_GRANT_CREATE
+          - CHAIN_OPENING_PARTNER_GRANT_UPDATE
+          - CHAIN_OPENING_PARTNER_GRANT_DELETE
+          - JOB_CREATE
+          - JOB_GET
+          maxItems: 50
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      type: object
     ItemQuantityEntity:
       additionalProperties: false
       properties:
@@ -613,6 +1091,29 @@ components:
       required:
       - unit
       - value
+      type: object
+    ItemStockAnonymizedSamm:
+      additionalProperties: false
+      properties:
+        allocatedStocksAnonymized:
+          items:
+            $ref: '#/components/schemas/AllocatedStockAnonymized'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        direction:
+          enum:
+          - INBOUND
+          - OUTBOUND
+          maxItems: 50
+          type: string
+        materialGlobalAssetIdAnonymized:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+      required:
+      - allocatedStocksAnonymized
+      - direction
       type: object
     ItemStockSamm:
       additionalProperties: false
@@ -714,18 +1215,18 @@ components:
     MaterialPartnerRelationDto:
       additionalProperties: false
       properties:
-        ownMaterialNumber:
-          maxItems: 50
-          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
-          type: string
-        ownProducingSiteBpnss:
+        ownDemandingSiteBpnss:
           items:
             maxItems: 50
             pattern: ^BPNS[0-9a-zA-Z]{12}$
             type: string
           maxItems: 50
           type: array
-        ownDemandingSiteBpnss:
+        ownMaterialNumber:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        ownProducingSiteBpnss:
           items:
             maxItems: 50
             pattern: ^BPNS[0-9a-zA-Z]{12}$
@@ -738,12 +1239,95 @@ components:
           type: string
         partnerBuysMaterial:
           type: boolean
+        partnerCXNumber:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
         partnerMaterialNumber:
           maxItems: 50
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
         partnerSuppliesMaterial:
           type: boolean
+      type: object
+    MaterialRelationDto:
+      additionalProperties: false
+      properties:
+        childOwnMaterialNumber:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        createdOn:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastModifiedOn:
+          format: date-time
+          maxItems: 50
+          type: string
+        measurementUnit:
+          enum:
+          - unit:piece
+          - unit:set
+          - unit:pair
+          - unit:page
+          - unit:cycle
+          - unit:kilowattHour
+          - unit:gram
+          - unit:kilogram
+          - unit:tonneMetricTon
+          - unit:tonUsOrShortTonUkorus
+          - unit:ounceAvoirdupois
+          - unit:pound
+          - unit:metre
+          - unit:centimetre
+          - unit:kilometre
+          - unit:inch
+          - unit:foot
+          - unit:yard
+          - unit:squareCentimetre
+          - unit:squareMetre
+          - unit:squareInch
+          - unit:squareFoot
+          - unit:squareYard
+          - unit:cubicCentimetre
+          - unit:cubicMetre
+          - unit:cubicInch
+          - unit:cubicFoot
+          - unit:cubicYard
+          - unit:litre
+          - unit:millilitre
+          - unit:hectolitre
+          - unit:secondUnitOfTime
+          - unit:minuteUnitOfTime
+          - unit:hourUnitOfTime
+          - unit:day
+          maxItems: 50
+          type: string
+        parentOwnMaterialNumber:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        quantity:
+          format: double
+          type: number
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+        validFrom:
+          format: date-time
+          maxItems: 50
+          type: string
+        validTo:
+          format: date-time
+          maxItems: 50
+          type: string
+      required:
+      - childOwnMaterialNumber
+      - measurementUnit
+      - parentOwnMaterialNumber
+      - quantity
       type: object
     MaterialStockDto:
       additionalProperties: false
@@ -846,13 +1430,94 @@ components:
       - customerOrderId
       - customerOrderPositionId
       type: object
+    PageMetadata:
+      additionalProperties: false
+      properties:
+        number:
+          format: int64
+          type: integer
+        size:
+          format: int64
+          type: integer
+        totalElements:
+          format: int64
+          type: integer
+        totalPages:
+          format: int64
+          type: integer
+      type: object
+    Pageable:
+      additionalProperties: false
+      properties:
+        page:
+          format: int32
+          minimum: 0
+          type: integer
+        size:
+          format: int32
+          minimum: 1
+          type: integer
+        sort:
+          items:
+            maxItems: 50
+            type: string
+          maxItems: 50
+          type: array
+      type: object
+    PagedModelPartnerDataUpdateBatchRunDto:
+      additionalProperties: false
+      properties:
+        content:
+          items:
+            $ref: '#/components/schemas/PartnerDataUpdateBatchRunDto'
+          maxItems: 50
+          type: array
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+    PagedModelPartnerDataUpdateBatchRunEntryDto:
+      additionalProperties: false
+      properties:
+        content:
+          items:
+            $ref: '#/components/schemas/PartnerDataUpdateBatchRunEntryDto'
+          maxItems: 50
+          type: array
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+    ParentData:
+      additionalProperties: false
+      properties:
+        businessPartner:
+          maxItems: 50
+          pattern: ^BPNL[0-9a-zA-Z]{12}$
+          type: string
+        catenaXId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        createdOn:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastModifiedOn:
+          format: date-time
+          maxItems: 50
+          type: string
+        quantity:
+          $ref: '#/components/schemas/ItemQuantityEntity'
+        validityPeriod:
+          $ref: '#/components/schemas/ValidityPeriodEntity'
+      required:
+      - businessPartner
+      - catenaXId
+      - createdOn
+      - quantity
+      type: object
     PartSitesInformationAsPlanned:
       additionalProperties: false
       properties:
-        catenaXsiteId:
-          maxItems: 50
-          pattern: ^BPNS[0-9a-zA-Z]{12}$
-          type: string
         function:
           enum:
           - production
@@ -868,9 +1533,13 @@ components:
           maxItems: 50
           pattern: ^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]+)?Z|[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2}))?)$
           type: string
+        siteId:
+          maxItems: 50
+          pattern: ^BPNS[0-9a-zA-Z]{12}$
+          type: string
       required:
-      - catenaXsiteId
       - function
+      - siteId
       type: object
     PartTypeInformationBody:
       additionalProperties: false
@@ -890,7 +1559,7 @@ components:
       - manufacturerPartId
       - nameAtManufacturer
       type: object
-    PartTypeInformationSAMM:
+    PartTypeInformationLegacySAMM:
       additionalProperties: false
       properties:
         catenaXId:
@@ -907,6 +1576,25 @@ components:
           $ref: '#/components/schemas/PartTypeInformationBody'
       required:
       - catenaXId
+      - partTypeInformation
+      type: object
+    PartTypeInformationSAMM:
+      additionalProperties: false
+      properties:
+        globalAssetId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        partSitesInformationAsPlanned:
+          items:
+            $ref: '#/components/schemas/PartSitesInformationAsPlanned'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        partTypeInformation:
+          $ref: '#/components/schemas/PartTypeInformationBody'
+      required:
+      - globalAssetId
       - partTypeInformation
       type: object
     Partner:
@@ -930,6 +1618,12 @@ components:
           maxItems: 50
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
           type: string
+        policyProfileVersion:
+          enum:
+          - profile2405
+          - profile2509
+          maxItems: 50
+          type: string
         sites:
           items:
             $ref: '#/components/schemas/Site'
@@ -940,6 +1634,99 @@ components:
           format: uuid
           maxItems: 50
           type: string
+      type: object
+    PartnerDataUpdateBatchRunDto:
+      additionalProperties: false
+      properties:
+        durationInSeconds:
+          format: int64
+          type: integer
+        endTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        id:
+          format: uuid
+          maxItems: 50
+          type: string
+        startTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        status:
+          enum:
+          - IN_PROGRESS
+          - COMPLETED
+          - COMPLETED_WITH_ERRORS
+          maxItems: 50
+          type: string
+        totalEntries:
+          format: int32
+          type: integer
+        totalErrorCount:
+          format: int32
+          type: integer
+      required:
+      - durationInSeconds
+      - id
+      - startTime
+      - status
+      - totalEntries
+      - totalErrorCount
+      type: object
+    PartnerDataUpdateBatchRunEntryDto:
+      additionalProperties: false
+      properties:
+        direction:
+          enum:
+          - INBOUND
+          - OUTBOUND
+          maxItems: 50
+          type: string
+        errorMessage:
+          maxItems: 50
+          type: string
+        id:
+          format: uuid
+          maxItems: 50
+          type: string
+        informationType:
+          enum:
+          - STOCK
+          - DEMAND
+          - PRODUCTION
+          - DAYS_OF_SUPPLY
+          - DELIVERY
+          maxItems: 50
+          type: string
+        ownMaterialNumber:
+          maxItems: 50
+          type: string
+        partnerBpnl:
+          maxItems: 50
+          type: string
+        partnerId:
+          format: uuid
+          maxItems: 50
+          type: string
+        partnerName:
+          maxItems: 50
+          type: string
+        status:
+          enum:
+          - SUCCESS
+          - ERROR
+          maxItems: 50
+          type: string
+      required:
+      - direction
+      - id
+      - informationType
+      - ownMaterialNumber
+      - partnerBpnl
+      - partnerId
+      - partnerName
+      - status
       type: object
     PartnerDto:
       additionalProperties: false
@@ -961,6 +1748,12 @@ components:
         name:
           maxItems: 50
           pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        policyProfileVersion:
+          enum:
+          - profile2405
+          - profile2509
+          maxItems: 50
           type: string
         sites:
           items:
@@ -989,6 +1782,23 @@ components:
       required:
       - materialGlobalAssetId
       - positions
+      type: object
+    PlannedProductionOutputAnonymized:
+      additionalProperties: false
+      properties:
+        allocatedPlannedProductionOutputs:
+          items:
+            $ref: '#/components/schemas/AllocatedPlannedProductionOutputAnonymized'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+        materialGlobalAssetIdAnonymized:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+      required:
+      - allocatedPlannedProductionOutputs
+      - materialGlobalAssetIdAnonymized
       type: object
     Position:
       additionalProperties: false
@@ -1182,6 +1992,228 @@ components:
       - date
       - daysOfSupply
       type: object
+    ReportedAnonymizedDelivery:
+      additionalProperties: false
+      properties:
+        arrivalType:
+          enum:
+          - estimated-departure
+          - actual-departure
+          - estimated-arrival
+          - actual-arrival
+          maxItems: 50
+          type: string
+        dateOfArrival:
+          format: date-time
+          maxItems: 50
+          type: string
+        dateOfDeparture:
+          format: date-time
+          maxItems: 50
+          type: string
+        departureType:
+          enum:
+          - estimated-departure
+          - actual-departure
+          - estimated-arrival
+          - actual-arrival
+          maxItems: 50
+          type: string
+        destinationBpnsAnonymized:
+          maxItems: 50
+          type: string
+        lastUpdatedOnDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        measurementUnit:
+          enum:
+          - unit:piece
+          - unit:set
+          - unit:pair
+          - unit:page
+          - unit:cycle
+          - unit:kilowattHour
+          - unit:gram
+          - unit:kilogram
+          - unit:tonneMetricTon
+          - unit:tonUsOrShortTonUkorus
+          - unit:ounceAvoirdupois
+          - unit:pound
+          - unit:metre
+          - unit:centimetre
+          - unit:kilometre
+          - unit:inch
+          - unit:foot
+          - unit:yard
+          - unit:squareCentimetre
+          - unit:squareMetre
+          - unit:squareInch
+          - unit:squareFoot
+          - unit:squareYard
+          - unit:cubicCentimetre
+          - unit:cubicMetre
+          - unit:cubicInch
+          - unit:cubicFoot
+          - unit:cubicYard
+          - unit:litre
+          - unit:millilitre
+          - unit:hectolitre
+          - unit:secondUnitOfTime
+          - unit:minuteUnitOfTime
+          - unit:hourUnitOfTime
+          - unit:day
+          maxItems: 50
+          type: string
+        originBpnsAnonymized:
+          maxItems: 50
+          type: string
+        quantity:
+          format: double
+          type: number
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      required:
+      - dateOfDeparture
+      - departureType
+      - destinationBpnsAnonymized
+      - lastUpdatedOnDateTime
+      - originBpnsAnonymized
+      type: object
+    ReportedAnonymizedProduction:
+      additionalProperties: false
+      properties:
+        estimatedTimeOfCompletion:
+          format: date-time
+          maxItems: 50
+          type: string
+        lastUpdatedOnDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        materialGlobalAssetIdAnonymized:
+          maxItems: 50
+          pattern: ^[^\n\x0B\f\r\x85\u2028\u2029]+$
+          type: string
+        measurementUnit:
+          enum:
+          - unit:piece
+          - unit:set
+          - unit:pair
+          - unit:page
+          - unit:cycle
+          - unit:kilowattHour
+          - unit:gram
+          - unit:kilogram
+          - unit:tonneMetricTon
+          - unit:tonUsOrShortTonUkorus
+          - unit:ounceAvoirdupois
+          - unit:pound
+          - unit:metre
+          - unit:centimetre
+          - unit:kilometre
+          - unit:inch
+          - unit:foot
+          - unit:yard
+          - unit:squareCentimetre
+          - unit:squareMetre
+          - unit:squareInch
+          - unit:squareFoot
+          - unit:squareYard
+          - unit:cubicCentimetre
+          - unit:cubicMetre
+          - unit:cubicInch
+          - unit:cubicFoot
+          - unit:cubicYard
+          - unit:litre
+          - unit:millilitre
+          - unit:hectolitre
+          - unit:secondUnitOfTime
+          - unit:minuteUnitOfTime
+          - unit:hourUnitOfTime
+          - unit:day
+          maxItems: 50
+          type: string
+        productionSiteBpnsAnonymized:
+          maxItems: 50
+          type: string
+        quantity:
+          format: double
+          type: number
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      required:
+      - estimatedTimeOfCompletion
+      - lastUpdatedOnDateTime
+      - productionSiteBpnsAnonymized
+      type: object
+    ReportedAnonymizedStock:
+      additionalProperties: false
+      properties:
+        blocked:
+          type: boolean
+        lastUpdatedOnDateTime:
+          format: date-time
+          maxItems: 50
+          type: string
+        measurementUnit:
+          enum:
+          - unit:piece
+          - unit:set
+          - unit:pair
+          - unit:page
+          - unit:cycle
+          - unit:kilowattHour
+          - unit:gram
+          - unit:kilogram
+          - unit:tonneMetricTon
+          - unit:tonUsOrShortTonUkorus
+          - unit:ounceAvoirdupois
+          - unit:pound
+          - unit:metre
+          - unit:centimetre
+          - unit:kilometre
+          - unit:inch
+          - unit:foot
+          - unit:yard
+          - unit:squareCentimetre
+          - unit:squareMetre
+          - unit:squareInch
+          - unit:squareFoot
+          - unit:squareYard
+          - unit:cubicCentimetre
+          - unit:cubicMetre
+          - unit:cubicInch
+          - unit:cubicFoot
+          - unit:cubicYard
+          - unit:litre
+          - unit:millilitre
+          - unit:hectolitre
+          - unit:secondUnitOfTime
+          - unit:minuteUnitOfTime
+          - unit:hourUnitOfTime
+          - unit:day
+          maxItems: 50
+          type: string
+        quantity:
+          format: double
+          type: number
+        stockLocationBpnsAnonymized:
+          maxItems: 50
+          type: string
+        uuid:
+          format: uuid
+          maxItems: 50
+          type: string
+      required:
+      - lastUpdatedOnDateTime
+      - measurementUnit
+      - stockLocationBpnsAnonymized
+      type: object
     ReportedMaterialStockDto:
       additionalProperties: false
       properties:
@@ -1362,6 +2394,47 @@ components:
       required:
       - demandSeries
       type: object
+    SingleLevelBomAsPlanned:
+      additionalProperties: false
+      properties:
+        catenaXId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        childItems:
+          items:
+            $ref: '#/components/schemas/ChildData'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+      required:
+      - catenaXId
+      type: object
+    SingleLevelUsageAsPlanned:
+      additionalProperties: false
+      properties:
+        catenaXId:
+          maxItems: 50
+          pattern: (^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)|(^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)
+          type: string
+        customers:
+          items:
+            maxItems: 50
+            pattern: ^BPNL[0-9a-zA-Z]{12}$
+            type: string
+          maxItems: 50
+          type: array
+        parentItems:
+          items:
+            $ref: '#/components/schemas/ParentData'
+          maxItems: 50
+          type: array
+          uniqueItems: true
+      required:
+      - catenaXId
+      - customers
+      - parentItems
+      type: object
     Site:
       additionalProperties: false
       properties:
@@ -1424,6 +2497,37 @@ components:
           format: double
           type: number
       type: object
+    TransitEvent:
+      additionalProperties: false
+      properties:
+        dateTimeOfEvent:
+          format: date-time
+          maxItems: 50
+          type: string
+        eventType:
+          enum:
+          - estimated-departure
+          - actual-departure
+          - estimated-arrival
+          - actual-arrival
+          maxItems: 50
+          type: string
+      required:
+      - dateTimeOfEvent
+      - eventType
+      type: object
+    ValidityPeriodEntity:
+      additionalProperties: false
+      properties:
+        validFrom:
+          format: date-time
+          maxItems: 50
+          type: string
+        validTo:
+          format: date-time
+          maxItems: 50
+          type: string
+      type: object
   securitySchemes:
     X-API-KEY:
       in: header
@@ -1431,9 +2535,321 @@ components:
       type: apiKey
 info:
   title: PURIS FOSS Open API
-  version: 6.0.0
+  version: 6.4.0
 openapi: 3.1.0
 paths:
+  /aggregated-data:
+    get:
+      description: Get all aggregated data reported by partners for the given material
+        number.
+      operationId: getAggregatedData
+      parameters:
+      - in: query
+        name: ownMaterialNumber
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/AggregatedMaterialDataDto'
+                maxItems: 50
+                type: array
+          description: Ok
+        '400':
+          description: Incorrect material number.
+        '404':
+          description: Material does not exist.
+      summary: Get all aggregated data for the given material
+      tags:
+      - aggregated-material-data-controller
+  /batch/partner-data-update:
+    get:
+      operationId: history
+      parameters:
+      - in: query
+        name: pageable
+        required: true
+        schema:
+          $ref: '#/components/schemas/Pageable'
+          additionalProperties: false
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PagedModelPartnerDataUpdateBatchRunDto'
+                additionalProperties: false
+          description: OK
+      tags:
+      - partner-data-update-batch-controller
+  /batch/partner-data-update/run:
+    post:
+      operationId: triggerRun
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                maxItems: 50
+                type: string
+          description: OK
+      tags:
+      - partner-data-update-batch-controller
+  /batch/partner-data-update/{id}:
+    get:
+      operationId: status
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          additionalProperties: false
+          format: uuid
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PartnerDataUpdateBatchRunDto'
+                additionalProperties: false
+          description: OK
+      tags:
+      - partner-data-update-batch-controller
+  /batch/partner-data-update/{id}/entries:
+    get:
+      operationId: entries
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          additionalProperties: false
+          format: uuid
+          maxItems: 50
+          type: string
+      - in: query
+        name: pageable
+        required: true
+        schema:
+          $ref: '#/components/schemas/Pageable'
+          additionalProperties: false
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PagedModelPartnerDataUpdateBatchRunEntryDto'
+                additionalProperties: false
+          description: OK
+      tags:
+      - partner-data-update-batch-controller
+  /data-exchange-approval:
+    get:
+      description: Get all own data exchange approvals.
+      operationId: getAllOwnDataExchangeApprovals
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/DataExchangeApprovalDto'
+                maxItems: 50
+                type: array
+          description: OK
+      summary: Get all own data exchange approvals
+      tags:
+      - data-exchange-approval-controller
+  /data-exchange-approval/reported:
+    get:
+      description: Get all reported data exchange approvals.
+      operationId: getAllReportedDataExchangeApprovals
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/DataExchangeApprovalDto'
+                maxItems: 50
+                type: array
+          description: OK
+      summary: Get all reported data exchange approvals
+      tags:
+      - data-exchange-approval-controller
+  /data-exchange-request:
+    get:
+      description: Get all own data exchange requests.
+      operationId: getAllOwnDataExchangeRequests
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/DataExchangeRequestDto'
+                maxItems: 50
+                type: array
+          description: OK
+      summary: Get all own data exchange requests
+      tags:
+      - data-exchange-request-controller
+    post:
+      description: "Creates a new own data exchange request. \n"
+      operationId: createDataExchangeRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataExchangeRequestDto'
+              additionalProperties: false
+        required: true
+      responses:
+        '201':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DataExchangeRequestDto'
+                additionalProperties: false
+          description: Own Data Exchange Request was created.
+        '400':
+          description: Malformed or invalid request body.
+        '409':
+          description: Own Data Exchange Request already exists.
+        '500':
+          description: Internal Server Error.
+      summary: Creates a new own data exchange request
+      tags:
+      - data-exchange-request-controller
+  /data-exchange-request/reported:
+    get:
+      description: Get all reported data exchange requests.
+      operationId: getAllReportedDataExchangeRequest
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/DataExchangeRequestDto'
+                maxItems: 50
+                type: array
+          description: OK
+      summary: Get all reported data exchange requests
+      tags:
+      - data-exchange-request-controller
+  /data-exchange-request/reported/{id}/approvals:
+    post:
+      description: "Creates a new own data exchange approval in response to an existing\
+        \ ReportedDataExchangeRequest. \n"
+      operationId: createDataExchangeApproval
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          additionalProperties: false
+          format: uuid
+          maxItems: 50
+          type: string
+      - in: query
+        name: forward
+        required: false
+        schema:
+          additionalProperties: false
+          default: false
+          type: boolean
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataExchangeApprovalDto'
+              additionalProperties: false
+        required: true
+      responses:
+        '201':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DataExchangeApprovalDto'
+                additionalProperties: false
+          description: Own Data Exchange Approval was created.
+        '400':
+          description: Malformed or invalid request body.
+        '409':
+          description: Own Data Exchange Approval already exists.
+        '500':
+          description: Internal Server Error.
+      summary: Creates a new own data exchange approval
+      tags:
+      - data-exchange-request-controller
+  /data-exchange-request/request:
+    post:
+      operationId: postDataExchangeRequest
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JsonNode'
+              additionalProperties: false
+        required: true
+      responses:
+        '204':
+          description: No Content
+        '400':
+          description: Bad Request
+        '500':
+          description: Internal Server Error
+      summary: 'This endpoint receives the DataExchangeRequest 1.0.0 requests. This
+        endpoint is meant to be accessed by partners via EDC only. '
+      tags:
+      - data-exchange-request-api-controller
+  /data-exchange-request/{id}/approvals:
+    get:
+      description: Get all reported data exchange approvals for a specific request.
+      operationId: getReportedDataExchangeApproval
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          additionalProperties: false
+          format: uuid
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DataExchangeApprovalDto'
+                additionalProperties: false
+          description: OK
+      summary: Get all reported data exchange approvals for a specific request
+      tags:
+      - data-exchange-request-controller
   /days-of-supply/customer:
     get:
       description: Calculate days of supply for customer for given number of days.
@@ -1835,6 +3251,65 @@ paths:
       summary: Updates a delivery by its UUID
       tags:
       - delivery-controller
+  /delivery-information/anonymized/request/{materialNumberCx}/{partnerBpnl}/submodel/{representation}:
+    get:
+      operationId: getAnonymizedDeliveryMapping
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: header
+        name: edc-contract-agreement-id
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: materialNumberCx
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: partnerBpnl
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: representation
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DeliveryInformationAnonymized'
+                additionalProperties: false
+          description: Ok
+        '400':
+          description: Bad Request
+        '403':
+          description: Access forbidden - self-access only
+        '500':
+          description: Internal Server Error
+        '501':
+          description: Unsupported representation
+      summary: This endpoint receives the Delivery Information Anonymized Submodel
+        1.0.0 requests. This endpoint is meant to be accessed by our own EDC only.
+      tags:
+      - delivery-request-api-controller
   /delivery-information/request/{materialNumberCx}/submodel/{representation}:
     get:
       operationId: getDeliveryMapping
@@ -2299,6 +3774,65 @@ paths:
       summary: Deletes a demand by its UUID
       tags:
       - demand-controller
+  /digital-twin-events:
+    post:
+      operationId: postDigitalTwinEvent
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      requestBody:
+        content:
+          application/json:
+            example:
+              content:
+                digitalTwinType: PartType
+                information: Usage as Planned information for parts supplied by the
+                  receiver.
+                listOfItems:
+                - catenaXId: urn:uuid:5d8e2f1a-6b3c-4d7e-8f9a-1b2c3d4e5f6a
+                  parentItems:
+                  - businessPartner: BPNL4444444444XX
+                    catenaXId: urn:uuid:9a3f1b2c-7d4e-4f5a-8b6c-0e1d2f3a4b5c
+                    createdOn: '2025-01-15T10:30:00.000Z'
+                    lastModifiedOn: '2025-01-15T10:30:00.000Z'
+                    quantity:
+                      unit: unit:piece
+                      value: 2.0
+                    validityPeriod:
+                      validFrom: '2025-01-01T00:00:00.000Z'
+              header:
+                context: IndustryCore-DigitalTwinEvent-ConnectToChild:3.0.0
+                messageId: urn:uuid:3e7c5d2a-1b4f-4a8e-9d6c-2f0e1a3b5c7d
+                receiverBpn: BPNL1234567890ZZ
+                senderBpn: BPNL4444444444XX
+                sentDateTime: '2025-01-15T10:30:00.000Z'
+                version: 3.0.0
+            schema:
+              $ref: '#/components/schemas/JsonNode'
+              additionalProperties: false
+        required: true
+      responses:
+        '200':
+          description: 'OK: The Digital Twin event has been processed'
+        '400':
+          description: 'Bad Request: invalid edc-bpn header, message header or context'
+        '401':
+          description: Unauthorized. Missing API key.
+        '403':
+          description: Forbidden - Insufficient permissions or invalid API key
+        '404':
+          description: 'Not Found: the sender is not a known partner'
+        '501':
+          description: Handling of the operation is not implemented yet
+      summary: Receives Digital Twin Events 3.0. This endpoint is meant to be accessed
+        by partners via EDC only.
+      tags:
+      - digital-twin-event-controller
   /edc/assets:
     get:
       description: Gets a specific EDC asset by its asset id.
@@ -2385,217 +3919,6 @@ paths:
       summary: Gets all transfers -- ADMIN ONLY
       tags:
       - edc-controller
-  /erp-adapter:
-    put:
-      description: "This endpoint accepts responses from the ERP adapter. Incoming\
-        \ messages are expected to carry a SAMM of the previously requested type.\
-        \ \n\nCurrently supported: \n\n| response-type | samm-version |\n|---------------|--------------|\n\
-        | ItemStock     | 2.0          |"
-      operationId: putMethod
-      parameters:
-      - in: query
-        name: request-id
-        required: true
-        schema:
-          additionalProperties: false
-          format: uuid
-          maxItems: 50
-          type: string
-      - in: query
-        name: bpnl
-        required: true
-        schema:
-          additionalProperties: false
-          maxItems: 50
-          type: string
-      - in: query
-        name: response-type
-        required: true
-        schema:
-          additionalProperties: false
-          maxItems: 50
-          type: string
-      - in: query
-        name: samm-version
-        required: true
-        schema:
-          additionalProperties: false
-          maxItems: 50
-          type: string
-      - description: Represented as the number of milliseconds since January 1, 1970,
-          00:00:00 GMT
-        example: 1719295545654
-        in: query
-        name: response-timestamp
-        required: true
-        schema:
-          additionalProperties: false
-          format: int64
-          type: integer
-      requestBody:
-        content:
-          application/json:
-            example:
-              direction: INBOUND
-              materialGlobalAssetId: null
-              positions:
-              - allocatedStocks:
-                - isBlocked: false
-                  lastUpdatedOnDateTime: '2023-04-28T14:23:00.123456+14:00'
-                  quantityOnAllocatedStock:
-                    unit: unit:piece
-                    value: 22.0
-                  stockLocationBPNA: BPNA4444444444AA
-                  stockLocationBPNS: BPNS4444444444XX
-                orderPositionReference:
-                  customerOrderId: C-Nbr-4711
-                  customerOrderPositionId: PositionId-01
-                  supplierOrderId: M-Nbr-4711
-              - allocatedStocks:
-                - isBlocked: false
-                  lastUpdatedOnDateTime: '2023-04-28T14:23:00.123456+14:00'
-                  quantityOnAllocatedStock:
-                    unit: unit:piece
-                    value: 66.0
-                  stockLocationBPNA: BPNA4444444444AA
-                  stockLocationBPNS: BPNS4444444444XX
-                orderPositionReference:
-                  customerOrderId: C-Nbr-4711
-                  customerOrderPositionId: PositionId-03
-                  supplierOrderId: M-Nbr-4711
-              - allocatedStocks:
-                - isBlocked: true
-                  lastUpdatedOnDateTime: '2023-04-28T14:23:00.123456+14:00'
-                  quantityOnAllocatedStock:
-                    unit: unit:piece
-                    value: 44.0
-                  stockLocationBPNA: BPNA4444444444AA
-                  stockLocationBPNS: BPNS4444444444XX
-                orderPositionReference:
-                  customerOrderId: C-Nbr-4711
-                  customerOrderPositionId: PositionId-02
-                  supplierOrderId: M-Nbr-4711
-            schema:
-              $ref: '#/components/schemas/JsonNode'
-              additionalProperties: false
-        required: true
-      responses:
-        '201':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: accepted
-        '400':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: bad request
-        '404':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: unknown request-id
-        '409':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: repeated answer for request-id
-        '500':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: internal server error
-        '501':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: unsupported response-type
-      tags:
-      - erp-adapter-controller
-  /erp-adapter/trigger:
-    post:
-      description: 'This endpoint is used to trigger scheduled updates from the ErpAdapter.
-        This is useful if you are expecting a specific request from a partner in the
-        near future and want to make a best-effort attempt to ensure that your PURIS
-        backend has already obtained current data to respond to that expected request,
-        when it arrives. Please note, that calling this endpoint has no significant
-        effect, if a request with the exact same specifics is already currently in
-        place. In that case, a call to this endpoint will only extend the period,
-        after which the scheduled request will be assumed to be irrelevant (see the
-        puris.erpadapter.timelimit property and its documentation for details in this
-        regard). '
-      operationId: scheduleErpUpdate
-      parameters:
-      - in: query
-        name: partner-bpnl
-        required: true
-        schema:
-          additionalProperties: false
-          maxItems: 50
-          type: string
-      - description: encoded in base64
-        in: query
-        name: own-materialnumber
-        required: true
-        schema:
-          additionalProperties: false
-          maxItems: 50
-          type: string
-      - in: query
-        name: asset-type
-        required: true
-        schema:
-          additionalProperties: false
-          enum:
-          - DTR
-          - ITEM_STOCK_SUBMODEL
-          - PRODUCTION_SUBMODEL
-          - DEMAND_SUBMODEL
-          - DELIVERY_SUBMODEL
-          - NOTIFICATION
-          - DAYS_OF_SUPPLY
-          - PART_TYPE_INFORMATION_SUBMODEL
-          maxItems: 50
-          type: string
-      - in: query
-        name: direction
-        required: false
-        schema:
-          additionalProperties: false
-          enum:
-          - INBOUND
-          - OUTBOUND
-          maxItems: 50
-          type: string
-      responses:
-        '201':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: accepted
-        '400':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                type: object
-          description: bad request
-      tags:
-      - erp-adapter-controller
   /files/upload:
     post:
       description: "Accepts a multipart/form-data upload of an Excel file with `.xlsx`\
@@ -2659,6 +3982,253 @@ paths:
       summary: Import data via excel file -- ADMIN ONLY
       tags:
       - file-controller
+  /irs/jobs:
+    get:
+      description: Get all IRS jobs.
+      operationId: getAllJobs
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/IrsJobDto'
+                maxItems: 50
+                type: array
+          description: Returns all IRS jobs.
+        '401':
+          description: Missing API key.
+        '403':
+          description: IRS adapter is disabled, or the provided API key is invalid.
+        '500':
+          description: Internal Server Error.
+      summary: Get all IRS jobs -- ADMIN ONLY
+      tags:
+      - irs-job-controller
+    post:
+      description: Creates a new IRS job for the given root grant and enqueues the
+        job creation request to the IRS. The job's material is resolved from the grant's
+        globalAssetId and its sourceDisruptionId is taken from the grant. The material
+        must be a product with at least one child material affected by a currently-active
+        notification.
+      operationId: createJob
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IrsJobCreationDto'
+              additionalProperties: false
+        required: true
+      responses:
+        '201':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: IRS job created and job creation request enqueued.
+        '400':
+          description: Malformed request body, deleted root grant, unknown material
+            or material not eligible for an IRS job.
+        '401':
+          description: Missing API key.
+        '403':
+          description: IRS adapter is disabled, or the provided API key is invalid.
+        '404':
+          description: Root grant not found.
+        '409':
+          description: A job for the same material and source disruption is already
+            queued.
+        '500':
+          description: Internal Server Error.
+      summary: Create an IRS job for a root grant -- ADMIN ONLY
+      tags:
+      - irs-job-controller
+  /irs/partner-grants:
+    get:
+      description: Get all partner grants regardless of their sync status (NOT_SYNCED,
+        PENDING, SYNCED, OUT_OF_SYNC, DELETED). Only available if the IRS adapter
+        is enabled.
+      operationId: getAllPartnerGrants
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/IrsChainOpeningGrantDto'
+                maxItems: 50
+                type: array
+          description: Chain opening partner grants were returned.
+        '401':
+          description: Not authenticated.
+        '403':
+          description: Caller is not an admin or the IRS adapter is disabled.
+        '500':
+          description: Internal Server Error.
+      summary: Get all chain opening partner grants -- ADMIN ONLY
+      tags:
+      - irs-chain-opening-partner-grant-controller
+  /irs/requests:
+    get:
+      description: Get all queued IRS requests regardless of their status (PENDING,
+        SUCCEEDED, FAILED, CANCELLED), newest first. Only available if the IRS adapter
+        is enabled.
+      operationId: getAllQueuedRequests
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/IrsQueuedRequestDto'
+                maxItems: 50
+                type: array
+          description: Queued requests were returned.
+        '401':
+          description: Not authenticated.
+        '403':
+          description: Caller is not an admin or the IRS adapter is disabled.
+        '500':
+          description: Internal Server Error.
+      summary: Get all queued IRS requests -- ADMIN ONLY
+      tags:
+      - irs-queued-request-controller
+  /irs/requests/{uuid}/retry:
+    post:
+      description: Resets the attempt count of a failed queued IRS request to 0, sets
+        its status to PENDING and makes it due immediately. Only available if the
+        IRS adapter is enabled.
+      operationId: retryQueuedRequest
+      parameters:
+      - in: path
+        name: uuid
+        required: true
+        schema:
+          additionalProperties: false
+          format: uuid
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IrsQueuedRequestDto'
+                additionalProperties: false
+          description: Request was reset and will be retried.
+        '401':
+          description: Not authenticated.
+        '403':
+          description: Caller is not an admin or the IRS adapter is disabled.
+        '404':
+          description: Queued request not found.
+        '409':
+          description: Request is not failed, or a newer request for the same entity
+            is already pending.
+        '500':
+          description: Internal Server Error.
+      summary: Retry a failed IRS request -- ADMIN ONLY
+      tags:
+      - irs-queued-request-controller
+  /irs/root-grants:
+    get:
+      description: Get all chain opening root grants regardless of their sync status
+        (NOT_SYNCED, PENDING, SYNCED, OUT_OF_SYNC, DELETED). Only available if the
+        IRS adapter is enabled.
+      operationId: getAllRootGrants
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/IrsChainOpeningGrantDto'
+                maxItems: 50
+                type: array
+          description: Chain opening root grants were returned.
+        '401':
+          description: Not authenticated.
+        '403':
+          description: Caller is not an admin or the IRS adapter is disabled.
+        '500':
+          description: Internal Server Error.
+      summary: Get all chain opening root grants -- ADMIN ONLY
+      tags:
+      - irs-chain-opening-root-grant-controller
+  /item-stock/anonymized/request/{materialnumber}/{partnerBpnl}/{direction}/submodel/{representation}:
+    get:
+      operationId: getAnonymizedItemStockMapping
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: header
+        name: edc-contract-agreement-id
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: materialnumber
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: partnerBpnl
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: direction
+        required: true
+        schema:
+          additionalProperties: false
+          enum:
+          - INBOUND
+          - OUTBOUND
+          maxItems: 50
+          type: string
+      - in: path
+        name: representation
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ItemStockAnonymizedSamm'
+                additionalProperties: false
+          description: Ok
+        '400':
+          description: Bad Request
+        '403':
+          description: Access forbidden - self-access only
+        '500':
+          description: Internal Server Error
+        '501':
+          description: Unsupported representation
+      summary: 'This endpoint receives the ItemStockAnonymized Submodel 1.0.0 requests.
+        This endpoint is meant to be accessed by our own EDC only. '
+      tags:
+      - item-stock-request-api-controller
   /item-stock/request/{materialnumber}/{direction}/submodel/{representation}:
     get:
       operationId: getMappingItemStock2
@@ -2755,6 +4325,98 @@ paths:
         requests. This endpoint is meant to be accessed by partners via EDC only. '
       tags:
       - demand-request-api-controller
+  /material-relations:
+    get:
+      description: Returns a list of all MaterialRelation entities.
+      operationId: getAllMaterialRelations
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/MaterialRelationDto'
+                maxItems: 50
+                type: array
+          description: Successfully retrieved all MaterialRelation entities.
+      summary: Gets all material relations
+      tags:
+      - material-relation-controller
+    post:
+      description: Creates a new MaterialRelation entity with the data given in the
+        request body. The fields validFrom and validTo can optionally be set. If validto
+        is set, validFrom is also required and needs to be before validTo.
+      operationId: createMaterialRelation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialRelationDto'
+              additionalProperties: false
+        required: true
+      responses:
+        '201':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: Successfully created a new MaterialRelation entity.
+        '400':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: Malformed request body.
+        '500':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: Internal Server error.
+      summary: Creates a Material Relation -- ADMIN ONLY
+      tags:
+      - material-relation-controller
+    put:
+      description: Updates an existing MaterialRelation entity with the data given
+        in the request body. The fields validFrom and validTo can optionally be set.
+        If validto is set, validFrom is also required and needs to be before validTo
+      operationId: updateMaterialRelation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialRelationDto'
+              additionalProperties: false
+        required: true
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: Successfully updated the MaterialRelation entity.
+        '400':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: Malformed request body.
+        '500':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                type: object
+          description: Internal Server error.
+      summary: Updates an existing Material Relation -- ADMIN ONLY
+      tags:
+      - material-relation-controller
   /materialpartnerrelations:
     get:
       description: Returns a list of all MaterialPartnerRelations as DTOs.
@@ -3061,6 +4723,39 @@ paths:
       summary: Gets all materials
       tags:
       - material-controller
+  /materials/demanding-sites:
+    get:
+      description: Returns the designated demanding sites for the given material.
+        Each site includes the partner BPNLs it receives this material from.
+      operationId: getDemandingSitesByMaterial
+      parameters:
+      - description: The Material Number that is used in your own company to identify
+          the Material, encoded in base64
+        in: query
+        name: ownMaterialNumber
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                additionalProperties: false
+                items:
+                  $ref: '#/components/schemas/SiteDesignationDto'
+                maxItems: 50
+                type: array
+          description: Returns the requested Site Designations.
+        '400':
+          description: Invalid parameter
+        '404':
+          description: Requested Material was not found.
+      summary: Gets designated demanding sites for the material.
+      tags:
+      - material-controller
   /materials/producing-sites:
     get:
       description: Returns the designated producing sites for the given material.
@@ -3117,39 +4812,6 @@ paths:
                 type: string
           description: OK
       summary: Refreshes partner data for specified material
-      tags:
-      - material-controller
-  /materials/demanding-sites:
-    get:
-      description: Returns the designated demanding sites for the given material. Each
-        site includes the partner BPNLs it receives this material from.
-      operationId: getDemandingSitesByMaterial
-      parameters:
-      - description: The Material Number that is used in your own company to identify
-          the Material, encoded in base64
-        in: query
-        name: ownMaterialNumber
-        required: true
-        schema:
-          additionalProperties: false
-          maxItems: 50
-          type: string
-      responses:
-        '200':
-          content:
-            '*/*':
-              schema:
-                additionalProperties: false
-                items:
-                  $ref: '#/components/schemas/SiteDesignationDto'
-                maxItems: 50
-                type: array
-          description: Returns the requested Site Designations.
-        '400':
-          description: Invalid parameter
-        '404':
-          description: Requested Material was not found.
-      summary: Gets designated demanding sites for the material.
       tags:
       - material-controller
   /partners:
@@ -3408,10 +5070,61 @@ paths:
       summary: Gets all associated materials for Partner
       tags:
       - partner-controller
-  /parttypeinformation/{materialnumber}/submodel/{representation}:
+  /parttypeinformation/1-0-0/{materialnumber}/submodel/{representation}:
     get:
-      description: 'Endpoint that delivers PartTypeInformation of own products to
-        customer partners. ''materialnumber'' must be set to the ownMaterialNumber
+      description: 'Endpoint that delivers PartTypeInformation 1.0.0 of own products
+        to customer partners. ''materialnumber'' must be set to the ownMaterialNumber
+        of the party, that receives the request. Please note that the SAMMs delivered
+        by this endpoint don''t provide partClassification and partSitesInformationAsPlanned
+        data. This endpoint is meant to be accessed by partners via EDC only. '
+      operationId: getLegacyMapping
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - description: The material number that the request receiving party uses for
+          the material in question
+        in: path
+        name: materialnumber
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - description: Must be set to '$value'
+        in: path
+        name: representation
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PartTypeInformationLegacySAMM'
+                additionalProperties: false
+          description: Ok
+        '400':
+          description: 'Invalid request parameters. '
+        '401':
+          description: 'Access forbidden. '
+        '404':
+          description: 'Product not found for given parameters. '
+        '501':
+          description: 'Unsupported representation requested. '
+      tags:
+      - part-type-information-controller
+  /parttypeinformation/2-0-0/{materialnumber}/submodel/{representation}:
+    get:
+      description: 'Endpoint that delivers PartTypeInformation 2.0.0 of own products
+        to customer partners. ''materialnumber'' must be set to the ownMaterialNumber
         of the party, that receives the request. Please note that the SAMMs delivered
         by this endpoint don''t provide partClassification and partSitesInformationAsPlanned
         data. This endpoint is meant to be accessed by partners via EDC only. '
@@ -3459,6 +5172,65 @@ paths:
           description: 'Unsupported representation requested. '
       tags:
       - part-type-information-controller
+  /planned-production/anonymized/request/{materialNumberCx}/{partnerBpnl}/submodel/{representation}:
+    get:
+      operationId: getAnonymizedProductionMapping
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: header
+        name: edc-contract-agreement-id
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: materialNumberCx
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: partnerBpnl
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - in: path
+        name: representation
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PlannedProductionOutputAnonymized'
+                additionalProperties: false
+          description: Ok
+        '400':
+          description: Bad Request
+        '403':
+          description: Access forbidden - self-access only
+        '500':
+          description: Internal Server Error
+        '501':
+          description: Unsupported representation
+      summary: 'This endpoint receives the Anonymized Planned Production Submodel
+        1.0.0 requests. This endpoint is meant to be accessed by our own EDC only. '
+      tags:
+      - production-request-api-controller
   /planned-production/request/{materialnumbercx}/submodel/{representation}:
     get:
       operationId: getProductionMapping
@@ -3723,6 +5495,100 @@ paths:
       summary: Deletes a planned production by its UUID
       tags:
       - production-controller
+  /single-level-bom-as-planned/request/{materialNumberCx}/submodel/{representation}:
+    get:
+      description: 'Endpoint that delivers SingleLevelBomAsPlanned of own products.
+        This endpoint is meant for self-access only via EDC. '
+      operationId: getSingleLevelBomAsPlannedMapping
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - description: The CatenaX material number (UUID) of the material in question
+        in: path
+        name: materialNumberCx
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - description: Must be set to '$value'
+        in: path
+        name: representation
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SingleLevelBomAsPlanned'
+                additionalProperties: false
+          description: Ok
+        '400':
+          description: 'Invalid request parameters. '
+        '403':
+          description: 'Access forbidden - self-access only. '
+        '404':
+          description: 'Product not found for given parameters. '
+        '501':
+          description: 'Unsupported representation requested. '
+      tags:
+      - single-level-bom-as-planned-request-api-controller
+  /single-level-usage-as-planned/request/{materialNumberCx}/submodel/{representation}:
+    get:
+      description: 'Endpoint that delivers SingleLevelUsageAsPlanned of own products.
+        This endpoint is meant for self-access only via EDC. '
+      operationId: getSingleLevelUsageAsPlannedMapping
+      parameters:
+      - in: header
+        name: edc-bpn
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - description: The CatenaX material number (UUID) of the material in question
+        in: path
+        name: materialNumberCx
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      - description: Must be set to '$value'
+        in: path
+        name: representation
+        required: true
+        schema:
+          additionalProperties: false
+          maxItems: 50
+          type: string
+      responses:
+        '200':
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SingleLevelUsageAsPlanned'
+                additionalProperties: false
+          description: Ok
+        '400':
+          description: 'Invalid request parameters. '
+        '403':
+          description: 'Access forbidden - self-access only. '
+        '404':
+          description: 'Product not found for given parameters. '
+        '501':
+          description: 'Unsupported representation requested. '
+      tags:
+      - single-level-usage-as-planned-request-api-controller
   /stockView/customer:
     get:
       description: Returns a list of all Partners that are ordering the given material

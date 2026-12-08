@@ -105,6 +105,7 @@ public class MaterialPartnerRelation {
             ", partnerSuppliesMaterial=" + partnerSuppliesMaterial +
             ", partnerBuysMaterial=" + partnerBuysMaterial +
             ", material=" + material.getOwnMaterialNumber() +
+            ", nameAtManufacturer=" + this.getNameAtManufacturer() +
             ", partner=" + partner.getBpnl() +
             ", ownProducingSites=" + (ownProducingSites != null ? ownProducingSites.toString() : "null") +
             ", ownDemandingSites=" + (ownDemandingSites != null ? ownDemandingSites.toString() : "null") +

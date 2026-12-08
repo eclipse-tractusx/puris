@@ -24,14 +24,22 @@ package org.eclipse.tractusx.puris.backend.common.edc.domain.model;
 
 public enum AssetType {
     DTR("none", "none", "none", "none"),
+    DIGITAL_TWIN_EVENT("none", "none", "none", "3.0"),
     ITEM_STOCK_SUBMODEL("urn:samm:io.catenax.item_stock:2.0.0#ItemStock", "$value", "ItemStock", "2.0"),
     PRODUCTION_SUBMODEL("urn:samm:io.catenax.planned_production_output:2.0.0#PlannedProductionOutput", "$value", "PlannedProductionOutput", "2.0"),
     DEMAND_SUBMODEL("urn:samm:io.catenax.short_term_material_demand:1.0.0#ShortTermMaterialDemand", "$value", "ShortTermMaterialDemand", "1.0"),
     DELIVERY_SUBMODEL("urn:samm:io.catenax.delivery_information:2.0.0#DeliveryInformation", "$value", "DeliveryInformation", "2.0"),
     NOTIFICATION("urn:samm:io.catenax.demand_and_capacity_notification:3.0.0#DemandAndCapacityNotification", "none", "none", "3.0"),
     DAYS_OF_SUPPLY("urn:samm:io.catenax.days_of_supply:2.0.0#DaysOfSupply", "$value", "DaysOfSupply", "2.0"),
-    PART_TYPE_INFORMATION_SUBMODEL("urn:samm:io.catenax.part_type_information:1.0.0#PartTypeInformation", "$value", "none", "1.0");
-
+    PART_TYPE_INFORMATION_LEGACY_SUBMODEL("urn:samm:io.catenax.part_type_information:1.0.0#PartTypeInformation", "$value", "none", "1.0"),
+    PART_TYPE_INFORMATION_SUBMODEL("urn:samm:io.catenax.part_type_information:2.0.0#PartTypeInformation", "$value", "none", "2.0"),
+    DATA_EXCHANGE_REQUEST("urn:samm:io.catenax.data_exchange_request:1.0.0#DataExchangeRequest", "none", "none", "1.0"),
+    ITEM_STOCK_ANONYMIZED_SUBMODEL("urn:samm:io.catenax.item_stock_anonymized:1.0.0#ItemStockAnonymized", "$value", "none", "1.0"),
+    DELIVERY_ANONYMIZED_SUBMODEL("urn:samm:io.catenax.delivery_information_anonymized:1.0.0#DeliveryInformationAnonymized", "$value", "none", "1.0"),
+    PRODUCTION_ANONYMIZED_SUBMODEL("urn:samm:io.catenax.planned_production_output_anonymized:1.0.0#PlannedProductionOutputAnonymized", "$value", "none", "1.0"),
+    SINGLE_LEVEL_BOM_AS_PLANNED_SUBMODEL("urn:samm:io.catenax.single_level_bom_as_planned:3.0.0#SingleLevelBomAsPlanned", "$value", "SingleLevelBomAsPlanned", "3.0"),
+    SINGLE_LEVEL_USAGE_AS_PLANNED_SUBMODEL("urn:samm:io.catenax.single_level_usage_as_planned:2.0.0#SingleLevelUsageAsPlanned", "$value", "SingleLevelUsageAsPlanned", "2.0");
+    
     public final String URN_SEMANTIC_ID;
     public final String REPRESENTATION;
     public final String ERP_KEYWORD;
@@ -49,7 +57,21 @@ public enum AssetType {
                 AssetType.NOTIFICATION;
             case "urn:samm:io.catenax.days_of_supply:2.0.0#DaysOfSupply" -> AssetType.DAYS_OF_SUPPLY;
             case "urn:samm:io.catenax.part_type_information:1.0.0#PartTypeInformation" ->
+                AssetType.PART_TYPE_INFORMATION_LEGACY_SUBMODEL;
+            case "urn:samm:io.catenax.part_type_information:2.0.0#PartTypeInformation" ->
                 AssetType.PART_TYPE_INFORMATION_SUBMODEL;
+            case "urn:samm:io.catenax.data_exchange_request:1.0.0#DataExchangeRequest" ->
+                AssetType.DATA_EXCHANGE_REQUEST;
+            case "urn:samm:io.catenax.item_stock_anonymized:1.0.0#ItemStockAnonymized" ->
+                AssetType.ITEM_STOCK_ANONYMIZED_SUBMODEL;
+            case "urn:samm:io.catenax.delivery_information_anonymized:1.0.0#DeliveryInformationAnonymized" ->
+                AssetType.DELIVERY_ANONYMIZED_SUBMODEL;
+            case "urn:samm:io.catenax.planned_production_output_anonymized:1.0.0#PlannedProductionOutputAnonymized" ->
+                AssetType.PRODUCTION_ANONYMIZED_SUBMODEL;
+            case "urn:samm:io.catenax.single_level_bom_as_planned:3.0.0#SingleLevelBomAsPlanned" ->
+                AssetType.SINGLE_LEVEL_BOM_AS_PLANNED_SUBMODEL;
+            case "urn:samm:io.catenax.single_level_usage_as_planned:2.0.0#SingleLevelUsageAsPlanned" ->
+                AssetType.SINGLE_LEVEL_USAGE_AS_PLANNED_SUBMODEL;
             default -> AssetType.DTR; // Handle unknown URN by returning a default enum value
         };
     }
