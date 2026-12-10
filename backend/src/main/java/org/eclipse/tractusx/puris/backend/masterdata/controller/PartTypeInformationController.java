@@ -99,7 +99,7 @@ public class PartTypeInformationController {
         if (lookup.error != null) {
             return ResponseEntity.status(lookup.error()).build();
         }
-        return ResponseEntity.ok(sammMapper.productToSamm(lookup.material()));
+        return ResponseEntity.ok(sammMapper.productToSamm(lookup.material(), lookup.partner()));
     }
 
     @Operation(description = "Endpoint that delivers PartTypeInformation 1.0.0 of own products to customer partners. " +
@@ -121,7 +121,7 @@ public class PartTypeInformationController {
         if (lookup.error != null) {
             return ResponseEntity.status(lookup.error()).build();
         }
-        return ResponseEntity.ok(sammMapper.productToLegacySamm(lookup.material()));
+        return ResponseEntity.ok(sammMapper.productToLegacySamm(lookup.material(), lookup.partner()));
     }
 
     /**
@@ -168,17 +168,15 @@ public class PartTypeInformationController {
             }
         }
 
-        return ProductLookup.found(material);
+        return ProductLookup.found(material, partner);
     }
 
-    private record ProductLookup(Material material, HttpStatus error) {
- 
+    private record ProductLookup(Material material, Partner partner, HttpStatus error) {
         private static ProductLookup error(HttpStatus status) {
-            return new ProductLookup(null, status);
+            return new ProductLookup(null, null, status);
         }
- 
-        private static ProductLookup found(Material material) {
-            return new ProductLookup(material, null);
+        private static ProductLookup found(Material material, Partner partner) {
+            return new ProductLookup(material, partner, null);
         }
     }
 }

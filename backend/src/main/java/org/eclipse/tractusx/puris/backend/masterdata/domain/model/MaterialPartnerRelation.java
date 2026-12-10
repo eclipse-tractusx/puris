@@ -30,6 +30,7 @@ import org.eclipse.tractusx.puris.backend.common.util.PatternStore;
 import java.io.Serializable;
 import java.util.Objects;
 import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -81,6 +82,17 @@ public class MaterialPartnerRelation {
      */
     private SortedSet<Site> ownDemandingSites;
 
+    /**
+     * Contains all Sites (BPNSs) of the partner that produce the specified Material.
+     */
+    @OneToMany
+    private SortedSet<Site> partnerProducingSites = new TreeSet<>();
+    /**
+     * Contains all Sites (BPNSs) of the partner that stock / demand the specified Material.
+     */
+    @OneToMany
+    private SortedSet<Site> partnerDemandingSites = new TreeSet<>();
+
     public MaterialPartnerRelation() {
         this.key = new Key();
     }
@@ -109,6 +121,8 @@ public class MaterialPartnerRelation {
             ", partner=" + partner.getBpnl() +
             ", ownProducingSites=" + (ownProducingSites != null ? ownProducingSites.toString() : "null") +
             ", ownDemandingSites=" + (ownDemandingSites != null ? ownDemandingSites.toString() : "null") +
+            ", partnerProducingSites=" + (partnerProducingSites != null ? partnerProducingSites.toString() : "null") +
+            ", partnerDemandingSites=" + (partnerDemandingSites != null ? partnerDemandingSites.toString() : "null") +
             '}';
     }
 

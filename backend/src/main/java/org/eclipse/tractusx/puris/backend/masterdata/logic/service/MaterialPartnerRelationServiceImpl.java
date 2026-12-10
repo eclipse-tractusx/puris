@@ -32,6 +32,7 @@ import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelation;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Partner;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.repository.MaterialPartnerRelationRepository;
+import org.eclipse.tractusx.puris.backend.masterdata.logic.adapter.PartTypeInformationSammMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -67,6 +68,10 @@ public class MaterialPartnerRelationServiceImpl implements MaterialPartnerRelati
     @Lazy
     @Autowired
     private ConnectToChildService connectToChildService;
+    
+    @Lazy
+    @Autowired
+    private PartTypeInformationSammMapper partTypeInformationSammMapper;
 
 
     /**
@@ -191,15 +196,16 @@ public class MaterialPartnerRelationServiceImpl implements MaterialPartnerRelati
                 if (retries < initialRetries) {
                     Thread.sleep(300);
                 }
-                String partnerCXId = edcAdapterService.getCxIdFromPartTypeInformation(materialPartnerRelation);
+                var partTypeInformation = edcAdapterService.getPartTypeInformation(materialPartnerRelation);
+                String partnerCXId = partTypeInformation == null ? null : partTypeInformation.cxId();
                 if (partnerCXId != null && PatternStore.URN_OR_UUID_PATTERN.matcher(partnerCXId).matches()) {
                     materialPartnerRelation.setPartnerCXNumber(partnerCXId);
+                    try {
+                        partTypeInformationSammMapper.updatePartnerSiteDesignations(materialPartnerRelation, partTypeInformation.partSitesInformationAsPlanned());
+                    } catch (Exception e) {
+                        log.warn("Could not apply site designations of partner " + materialPartnerRelation.getPartner().getBpnl() + " for " + materialPartnerRelation.getMaterial().getOwnMaterialNumber(), e);
+                    }
                     mprRepository.save(materialPartnerRelation);
-                    log.info("Successfully inserted Partner CX Id for Partner " +
-                        materialPartnerRelation.getPartner().getBpnl() + " and Material "
-                        + materialPartnerRelation.getMaterial().getOwnMaterialNumber() +
-                        " -> " + partnerCXId);
-                    executorService.submit(() -> connectToChildService.sendConnectToChild(materialPartnerRelation));
                 } else {
                     log.warn("PartTypeInformation fetch from " + materialPartnerRelation.getPartner().getBpnl() +
                         " for " + materialPartnerRelation.getMaterial().getOwnMaterialNumber() + " failed. Retries left: " + retries);

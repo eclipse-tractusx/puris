@@ -29,4 +29,6 @@ export type MaterialPartnerRelation = {
     partnerCXNumber: string | null;
     ownDemandingSiteBpnss: BPNS[];
     ownProducingSiteBpnss: BPNS[];
+    partnerDemandingSiteBpnss?: BPNS[];
+    partnerProducingSiteBpnss?: BPNS[];
 };

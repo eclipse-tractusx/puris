@@ -42,6 +42,8 @@ import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartne
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Partner;
 import org.eclipse.tractusx.puris.backend.common.domain.model.DirectionEnum;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.PolicyProfileVersionEnumeration;
+import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.FunctionEnum;
+import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v2.PartSitesInformationAsPlanned;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -1645,42 +1647,83 @@ public class EdcAdapterService {
     }
 
     /**
-     * Returns the partner's CatenaX-Id for the material in the given MaterialPartnerRelation.
+     *
+     * @param cxId                          the partner's CatenaX-Id of the material
+     * @param partSitesInformationAsPlanned the sites of the partner for the material
+     */
+    public record PartnerPartTypeInformation(String cxId, Set<PartSitesInformationAsPlanned> partSitesInformationAsPlanned) {
+    }
+
+    /**
+     * Fetches the PartTypeInformation for the material in the given MaterialPartnerRelation from the partner.
      * <p>
      * PartTypeInformation 2.0.0 is attempted first, since it is the version used by default.
      * Only if the partner does not offer it, the legacy version 1.0.0 is used as a fallback.
      *
      * @param mpr the MaterialPartnerRelation
-     * @return the partner's CX Id for that material, or null if it could not be obtained
+     * @return the partner's PartTypeInformation, or null if no CX Id could be obtained
      */
-    public String getCxIdFromPartTypeInformation(MaterialPartnerRelation mpr) {
-        String cxId = fetchCxId(mpr, AssetType.PART_TYPE_INFORMATION_SUBMODEL);
-        if (cxId != null) return cxId;
+    public PartnerPartTypeInformation getPartTypeInformation(MaterialPartnerRelation mpr) {
+        PartnerPartTypeInformation result = fetchPartTypeInformation(mpr, AssetType.PART_TYPE_INFORMATION_SUBMODEL);
+        if (result != null) return result;
         log.info("PartTypeInformation 2.0.0 unavailable at partner {} for {}, falling back to 1.0.0", mpr.getPartner().getBpnl(), mpr.getMaterial().getOwnMaterialNumber());
-        cxId = fetchCxId(mpr, AssetType.PART_TYPE_INFORMATION_LEGACY_SUBMODEL);
-        if (cxId == null) {
+        result = fetchPartTypeInformation(mpr, AssetType.PART_TYPE_INFORMATION_LEGACY_SUBMODEL);
+        if (result == null) {
             log.error("Could not obtain partner CX id for {} from {} via either PartTypeInformation version", mpr.getMaterial().getOwnMaterialNumber(), mpr.getPartner().getBpnl());
         }
-        return cxId;
+        return result;
     }
 
-    private String fetchCxId(MaterialPartnerRelation mpr, AssetType type) {
+    private PartnerPartTypeInformation fetchPartTypeInformation(MaterialPartnerRelation mpr, AssetType type) {
         String cxIdProperty = switch (type) {
             case PART_TYPE_INFORMATION_SUBMODEL -> "globalAssetId";
             case PART_TYPE_INFORMATION_LEGACY_SUBMODEL -> "catenaXId";
             default -> throw new IllegalArgumentException("Unsupported type for PartTypeInformation: " + type);
         };
+        String siteIdProperty = type == AssetType.PART_TYPE_INFORMATION_SUBMODEL ? "siteId" : "catenaXsiteId";
         try {
             var data = getSubmodelFromPartner(mpr, type, null, 1);
             if (data == null) {
                 return null;
             }
             var cxIdNode = data.get(cxIdProperty);
-            return cxIdNode == null ? null : cxIdNode.asText();
+            if (cxIdNode == null || cxIdNode.isNull()) {
+                return null;
+            }
+            return new PartnerPartTypeInformation(cxIdNode.asText(), parsePartSitesInformation(data.get("partSitesInformationAsPlanned"), siteIdProperty));
         } catch (Exception e) {
             log.warn("Could not obtain {} for {} from partner {}", cxIdProperty, type, mpr.getPartner().getBpnl());
             return null;
         }
+    }
+
+    /**
+     * Parses the partSitesInformationAsPlanned of a PartTypeInformation SAMM into the 2.0.0 representation.
+     * Entries without a site id or with an unknown function are skipped.
+     *
+     * @param partSitesNode  the partSitesInformationAsPlanned node of the SAMM, may be null
+     * @param siteIdProperty the name of the site id property, i.e. 'siteId' (2.0.0) or 'catenaXsiteId' (1.0.0)
+     * @return the parsed site information, never null
+     */
+    static Set<PartSitesInformationAsPlanned> parsePartSitesInformation(JsonNode partSitesNode, String siteIdProperty) {
+        Set<PartSitesInformationAsPlanned> result = new HashSet<>();
+        if (partSitesNode == null || !partSitesNode.isArray()) {
+            return result;
+        }
+        for (JsonNode partSite : partSitesNode) {
+            String siteId = textOrNull(partSite.get(siteIdProperty));
+            FunctionEnum function = FunctionEnum.fromValue(textOrNull(partSite.get("function")));
+            if (siteId == null || function == null) {
+                log.warn("Skipping invalid partSitesInformationAsPlanned entry: {}", partSite.toString().replaceAll("[\\r\\n]", "_"));
+                continue;
+            }
+            result.add(new PartSitesInformationAsPlanned(siteId, function, textOrNull(partSite.get("functionValidFrom")), textOrNull(partSite.get("functionValidUntil"))));
+        }
+        return result;
+    }
+
+    private static String textOrNull(JsonNode node) {
+        return node == null || node.isNull() || !node.isValueNode() ? null : node.asText();
     }
 
     /**

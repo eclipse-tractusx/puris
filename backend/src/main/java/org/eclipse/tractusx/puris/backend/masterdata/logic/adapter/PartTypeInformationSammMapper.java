@@ -23,14 +23,26 @@ package org.eclipse.tractusx.puris.backend.masterdata.logic.adapter;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
+import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelation;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Partner;
+import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Site;
+import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.FunctionEnum;
+import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v2.PartSitesInformationAsPlanned;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v1.PartTypeInformationLegacySAMM;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v2.PartTypeInformationSAMM;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -46,7 +58,7 @@ public class PartTypeInformationSammMapper {
      * @param material  the material
      * @return          the SAMM generated from the given material
      */
-    public PartTypeInformationSAMM productToSamm(Material material) {
+    public PartTypeInformationSAMM productToSamm(Material material, Partner requestingPartner) {
         if (!material.isProductFlag()) {
             return null;
         }
@@ -54,6 +66,8 @@ public class PartTypeInformationSammMapper {
         samm.setGlobalAssetId(material.getMaterialNumberCx());
         samm.getPartTypeInformation().setManufacturerPartId(material.getOwnMaterialNumber());
         samm.getPartTypeInformation().setNameAtManufacturer(material.getName());
+        samm.getPartTypeInformation().setNameAtManufacturer(material.getName());
+        samm.setPartSitesInformationAsPlanned(ownSitesToPartSitesInformation(findRelation(material, requestingPartner)));
  
         return samm;
     }
@@ -65,7 +79,7 @@ public class PartTypeInformationSammMapper {
      * @param material  the material
      * @return          the legacy SAMM generated from the given material
      */
-    public PartTypeInformationLegacySAMM productToLegacySamm(Material material) {
+    public PartTypeInformationLegacySAMM productToLegacySamm(Material material, Partner requestingPartner) {
         if (!material.isProductFlag()) {
             return null;
         }
@@ -73,8 +87,33 @@ public class PartTypeInformationSammMapper {
         samm.setCatenaXId(material.getMaterialNumberCx());
         samm.getPartTypeInformation().setManufacturerPartId(material.getOwnMaterialNumber());
         samm.getPartTypeInformation().setNameAtManufacturer(material.getName());
+        samm.getPartTypeInformation().setNameAtManufacturer(material.getName());
+        samm.setPartSitesInformationAsPlanned(ownSitesToPartSitesInformation(findRelation(material, requestingPartner)).stream()
+            .map(PartTypeInformationSammMapper::toLegacy)
+            .collect(Collectors.toCollection(HashSet::new)));
  
         return samm;
+    }
+
+    /**
+     * Converts the own site designations of the given relation into partSitesInformationAsPlanned:
+     * ownProducingSites is PRODUCTION and ownDemandingSites is WAREHOUSE.
+     * SPARE_PART_WAREHOUSE is not used. 
+     */
+    public Set<PartSitesInformationAsPlanned> ownSitesToPartSitesInformation(MaterialPartnerRelation mpr) {
+        Set<PartSitesInformationAsPlanned> result = new HashSet<>();
+        if (mpr == null) {
+            return result;
+        }
+        if (mpr.getOwnProducingSites() != null) {
+            mpr.getOwnProducingSites().forEach(site ->
+                result.add(new PartSitesInformationAsPlanned(site.getBpns(), FunctionEnum.PRODUCTION, null, null)));
+        }
+        if (mpr.getOwnDemandingSites() != null) {
+            mpr.getOwnDemandingSites().forEach(site ->
+                result.add(new PartSitesInformationAsPlanned(site.getBpns(), FunctionEnum.WAREHOUSE, null, null)));
+        }
+        return result;
     }
 
     /**
@@ -92,7 +131,8 @@ public class PartTypeInformationSammMapper {
             updateMaterialPartnerRelation(material, sendingPartner,
                 samm.getGlobalAssetId(),
                 samm.getPartTypeInformation().getManufacturerPartId(),
-                samm.getPartTypeInformation().getNameAtManufacturer());
+                samm.getPartTypeInformation().getNameAtManufacturer(),
+                samm.getPartSitesInformationAsPlanned());  
         } catch (Exception e) {
             log.error("Invalid PartTypeInformation 2.0.0 Samm from Partner " + sendingPartner.getBpnl() + "\n" + samm, e);
         }
@@ -113,7 +153,8 @@ public class PartTypeInformationSammMapper {
             updateMaterialPartnerRelation(material, sendingPartner,
                 samm.getCatenaXId(),
                 samm.getPartTypeInformation().getManufacturerPartId(),
-                samm.getPartTypeInformation().getNameAtManufacturer());
+                samm.getPartTypeInformation().getNameAtManufacturer(),
+                fromLegacy(samm.getPartSitesInformationAsPlanned()));
         } catch (Exception e) {
             log.error("Invalid PartTypeInformation 1.0.0 Samm from Partner " + sendingPartner.getBpnl() + "\n" + samm, e);
         }
@@ -128,8 +169,9 @@ public class PartTypeInformationSammMapper {
      * @param cxId                  the globalAssetId (2.0.0) or catenaXId (1.0.0)
      * @param partId                the manufacturerPartId
      * @param nameAtManufacturer    the nameAtManufacturer
+     * @param partSites             the part sites information
      */
-    private void updateMaterialPartnerRelation(Material material, Partner sendingPartner, String cxId, String partId, String nameAtManufacturer) {
+    private void updateMaterialPartnerRelation(Material material, Partner sendingPartner, String cxId, String partId, String nameAtManufacturer, Collection<PartSitesInformationAsPlanned> partSites) {
         var mpr = mprService.find(material, sendingPartner);
         Objects.requireNonNull(mpr, "Missing Material Partner Relation");
         Objects.requireNonNull(partId, "Missing PartId");
@@ -162,6 +204,61 @@ public class PartTypeInformationSammMapper {
             }
             mpr.setPartnerCXNumber(cxId);
         }
+        updatePartnerSiteDesignations(mpr, partSites);
         mprService.update(mpr);
+    }
+
+    /**
+     * Sets the partner site designations of the given relation based on the received partSitesInformationAsPlanned:
+     * PRODUCTION is partnerProducingSites and WAREHOUSE is partnerDemandingSites.
+     * SPARE_PART_WAREHOUSE is ignored. 
+     */
+    public void updatePartnerSiteDesignations(@NonNull MaterialPartnerRelation mpr, Collection<PartSitesInformationAsPlanned> partSites) {
+        Partner partner = mpr.getPartner();
+        Map<String, Site> knownPartnerSites = partner.getSites() == null ? Map.of() : partner.getSites().stream().collect(Collectors.toMap(Site::getBpns, Function.identity(), (a, b) -> a));
+        SortedSet<Site> producingSites = new TreeSet<>();
+        SortedSet<Site> demandingSites = new TreeSet<>();
+        for (var partSite : partSites == null ? Set.<PartSitesInformationAsPlanned>of() : partSites) {
+            if (partSite == null || partSite.getSiteId() == null || partSite.getFunction() == null || partSite.getFunction() == FunctionEnum.SPARE_PART_WAREHOUSE) {
+                continue;
+            }
+            Site site = knownPartnerSites.get(partSite.getSiteId());
+            if (site == null) {
+                log.warn("Ignoring site {} with function '{}' received from partner {} for material {}: site is not known for this partner.", partSite.getSiteId().replaceAll("[\\r\\n]", "_"), partSite.getFunction().getValue(), partner.getBpnl(), mpr.getMaterial().getOwnMaterialNumber());
+                continue;
+            }
+            switch (partSite.getFunction()) {
+                case PRODUCTION -> producingSites.add(site);
+                case WAREHOUSE -> demandingSites.add(site);
+                default -> { }
+            }
+        }
+        log.info("Site designations of partner {} for material {}: producing {}, demanding {}", partner.getBpnl(), mpr.getMaterial().getOwnMaterialNumber(), producingSites.stream().map(Site::getBpns).toList(), demandingSites.stream().map(Site::getBpns).toList());
+        mpr.setPartnerProducingSites(producingSites);
+        mpr.setPartnerDemandingSites(demandingSites);
+    }
+
+    /**
+     * Converts partSitesInformationAsPlanned of a PartTypeInformation 1.0.0 SAMM into the 2.0.0 representation.
+     */
+    public static Set<PartSitesInformationAsPlanned> fromLegacy(Collection<org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v1.PartSitesInformationAsPlanned> legacyPartSites) {
+        if (legacyPartSites == null) {
+            return new HashSet<>();
+        }
+        return legacyPartSites.stream()
+            .filter(Objects::nonNull)
+            .map(legacy -> new PartSitesInformationAsPlanned(legacy.getCatenaXsiteId(), legacy.getFunction(), legacy.getFunctionValidFrom(), legacy.getFunctionValidUntil()))
+            .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    private static org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v1.PartSitesInformationAsPlanned toLegacy( PartSitesInformationAsPlanned partSite) {
+        return new org.eclipse.tractusx.puris.backend.masterdata.logic.dto.parttypeinformation.v1.PartSitesInformationAsPlanned(partSite.getSiteId(), partSite.getFunction(), partSite.getFunctionValidFrom(), partSite.getFunctionValidUntil());
+    }
+
+    private MaterialPartnerRelation findRelation(Material material, Partner partner) {
+        if (partner == null) {
+            return null;
+        }
+        return mprService.find(material, partner);
     }
 }

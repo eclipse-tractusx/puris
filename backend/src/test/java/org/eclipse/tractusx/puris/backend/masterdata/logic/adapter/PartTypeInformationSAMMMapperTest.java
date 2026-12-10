@@ -56,7 +56,7 @@ public class PartTypeInformationSAMMMapperTest {
     void testSammMapperShouldSuccess() {
         Material material = getTestMaterial();
         System.out.println("Fail test Mat" + material);
-        PartTypeInformationSAMM samm =  partTypeSammMapper.productToSamm(material);
+        PartTypeInformationSAMM samm =  partTypeSammMapper.productToSamm(material, null);
         Assertions.assertEquals(samm.getGlobalAssetId(), material.getMaterialNumberCx());
         Assertions.assertEquals(samm.getPartTypeInformation().getManufacturerPartId(), material.getOwnMaterialNumber());
         Assertions.assertEquals(samm.getPartTypeInformation().getNameAtManufacturer(), material.getName());
@@ -66,7 +66,7 @@ public class PartTypeInformationSAMMMapperTest {
     void testSammMapperShouldFail() {
         Material material = getTestMaterial();
         material.setProductFlag(false);
-        PartTypeInformationSAMM samm =  partTypeSammMapper.productToSamm(material);
+        PartTypeInformationSAMM samm =  partTypeSammMapper.productToSamm(material, null);
         System.out.println(samm);
         Assertions.assertNull(samm);
     }
@@ -139,7 +139,7 @@ public class PartTypeInformationSAMMMapperTest {
     void testLegacySammMapperShouldSuccess() {
         Material material = getTestMaterial();
         System.out.println("Fail test Mat" + material);
-        PartTypeInformationLegacySAMM samm =  partTypeSammMapper.productToLegacySamm(material);
+        PartTypeInformationLegacySAMM samm =  partTypeSammMapper.productToLegacySamm(material, null);
         Assertions.assertEquals(samm.getCatenaXId(), material.getMaterialNumberCx());
         Assertions.assertEquals(samm.getPartTypeInformation().getManufacturerPartId(), material.getOwnMaterialNumber());
         Assertions.assertEquals(samm.getPartTypeInformation().getNameAtManufacturer(), material.getName());
@@ -149,7 +149,7 @@ public class PartTypeInformationSAMMMapperTest {
     void testLegacySammMapperShouldFail() {
         Material material = getTestMaterial();
         material.setProductFlag(false);
-        PartTypeInformationLegacySAMM samm =  partTypeSammMapper.productToLegacySamm(material);
+        PartTypeInformationLegacySAMM samm =  partTypeSammMapper.productToLegacySamm(material, null);
         System.out.println(samm);
         Assertions.assertNull(samm);
     }

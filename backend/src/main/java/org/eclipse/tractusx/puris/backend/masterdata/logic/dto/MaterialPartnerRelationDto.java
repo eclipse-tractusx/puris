@@ -47,4 +47,7 @@ public class MaterialPartnerRelationDto {
 
     private List<@Pattern(regexp = PatternStore.BPNS_STRING) String> ownProducingSiteBpnss;
     private List<@Pattern(regexp = PatternStore.BPNS_STRING) String> ownDemandingSiteBpnss;
+
+    private List<@Pattern(regexp = PatternStore.BPNS_STRING) String> partnerProducingSiteBpnss;
+    private List<@Pattern(regexp = PatternStore.BPNS_STRING) String> partnerDemandingSiteBpnss;
 }
