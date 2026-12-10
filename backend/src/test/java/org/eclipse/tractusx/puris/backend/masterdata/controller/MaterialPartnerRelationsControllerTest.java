@@ -103,6 +103,8 @@ public class MaterialPartnerRelationsControllerTest {
             true,
             null,
             null,
+            null,
+            null,
             null
         );
 
@@ -144,6 +146,8 @@ public class MaterialPartnerRelationsControllerTest {
             partnerMaterialNumber,
             true,
             true,
+            null,
+            null,
             null,
             null,
             null

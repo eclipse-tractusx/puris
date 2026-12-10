@@ -88,7 +88,9 @@ public class MaterialPartnerRelationsController {
                     mpr.isPartnerBuysMaterial(),
                     mpr.getPartnerCXNumber(),
                     mpr.getOwnProducingSites().stream().map(Site::getBpns).collect(Collectors.toList()),
-                    mpr.getOwnDemandingSites().stream().map(Site::getBpns).collect(Collectors.toList())
+                    mpr.getOwnDemandingSites().stream().map(Site::getBpns).collect(Collectors.toList()),
+                    mpr.getPartnerProducingSites().stream().map(Site::getBpns).collect(Collectors.toList()),
+                    mpr.getPartnerDemandingSites().stream().map(Site::getBpns).collect(Collectors.toList())
                 ))
                 .collect(Collectors.toList());
             return ResponseEntity.ok(dtos);

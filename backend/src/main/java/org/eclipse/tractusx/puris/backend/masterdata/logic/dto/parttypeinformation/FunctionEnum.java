@@ -39,5 +39,14 @@ public enum FunctionEnum {
 		return value;
 	}
 
+	public static FunctionEnum fromValue(String value) {
+		for (FunctionEnum function : values()) {
+			if (function.value.equals(value)) {
+				return function;
+			}
+		}
+		return null;
+	}
+
 
 }

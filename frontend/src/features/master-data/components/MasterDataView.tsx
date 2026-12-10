@@ -330,6 +330,20 @@ export const MasterDataView = () => {
                             sortable: false,
                             renderCell: (data: { row: MaterialPartnerRelation }) => renderSitesBpnsCell(data.row.ownProducingSiteBpnss),
                         },
+                                                {
+                            field: 'partnerDemandingSiteBpnss',
+                            headerName: 'Partner Demanding Sites',
+                            flex: 2,
+                            sortable: false,
+                            renderCell: (data: { row: MaterialPartnerRelation }) => renderSitesBpnsCell(data.row.partnerDemandingSiteBpnss),
+                        },
+                        {
+                            field: 'partnerProducingSiteBpnss',
+                            headerName: 'Partner Producing Sites',
+                            flex: 2,
+                            sortable: false,
+                            renderCell: (data: { row: MaterialPartnerRelation }) => renderSitesBpnsCell(data.row.partnerProducingSiteBpnss),
+                        }
                     ]}
                     rows={mprs ?? []}
                     getRowId={(row) => row.ownMaterialNumber + '-' + row.partnerBpnl}
