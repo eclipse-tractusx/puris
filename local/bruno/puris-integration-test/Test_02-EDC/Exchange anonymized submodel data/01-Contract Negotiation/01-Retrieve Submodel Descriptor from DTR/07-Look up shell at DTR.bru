@@ -8,13 +8,16 @@ meta {
 }
 
 get {
-  url: {{DTR_EDR_ENDPOINT}}/lookup/shells?assetIds={{ASSET_IDS_QUERY}}
+  url: {{DTR_EDR_ENDPOINT}}/lookup/shells?assetIds={{ASSET_ID_MANUFACTURER_PART_ID}}&assetIds={{ASSET_ID_DIGITAL_TWIN_TYPE}}&assetIds={{ASSET_ID_MANUFACTURER_ID}}
   body: none
   auth: apikey
 }
 
+
 params:query {
-  assetIds: {{ASSET_IDS_QUERY}}
+  assetIds: {{ASSET_ID_MANUFACTURER_PART_ID}}
+  assetIds: {{ASSET_ID_DIGITAL_TWIN_TYPE}}
+  assetIds: {{ASSET_ID_MANUFACTURER_ID}}
 }
 
 headers {
@@ -29,23 +32,15 @@ auth:apikey {
 
 script:pre-request {
   const btoa = require("btoa");
-  const queries = [
-    {
-      name: "manufacturerPartId",
-      value: bru.getEnvVar("SEMICONDUCTOR_MATERIAL_NUMBER_SUPPLIER")
-    },
-    {
-      name: "digitalTwinType",
-      value: "PartType"
-    },
-    {
-      name: "manufacturerId",
-      value: bru.getEnvVar("SUPPLIER_BPNS")
-    }
-  ]
-  const queryString = JSON.stringify(queries).slice(1,-1)
-  const encodedQuery = btoa(queryString)
-  bru.setVar("ASSET_IDS_QUERY", encodedQuery)
+  // The DTR expects one assetIds query parameter per specific asset id, each a base64url-encoded JSON object.
+  // Joining several objects into a single parameter makes the DTR silently use only the first one.
+  const encodeAssetId = (name, value) => btoa(JSON.stringify({ name, value }))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  bru.setVar("ASSET_ID_MANUFACTURER_PART_ID", encodeAssetId("manufacturerPartId", bru.getEnvVar("SEMICONDUCTOR_MATERIAL_NUMBER_SUPPLIER")));
+  bru.setVar("ASSET_ID_DIGITAL_TWIN_TYPE", encodeAssetId("digitalTwinType", "PartType"));
+  bru.setVar("ASSET_ID_MANUFACTURER_ID", encodeAssetId("manufacturerId", bru.getEnvVar("SUPPLIER_BPNL")));
 }
 
 script:post-response {
@@ -58,5 +53,11 @@ script:post-response {
 tests {
   test("Status code is 200", function () {
       expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Exactly one shell matches the supplier's part type twin", function () {
+      const result = res.getBody().result;
+      expect(result).to.be.an("array").with.lengthOf(1);
+      expect(result[0]).to.be.a("string").and.not.be.empty;
   });
 }

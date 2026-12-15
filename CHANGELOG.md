@@ -19,6 +19,7 @@ The **need for configuration updates** is **marked bold**
 
 ### Fixes
 - Fix different locale and date time format across the application and make it en-GB everywhere ([#1287](https://github.com/eclipse-tractusx/puris/pull/1287))
+- Fix DTR shell lookup requests to query manufacturerId with the supplier's BPNL ([#1340](https://github.com/eclipse-tractusx/puris/pull/1340))
 
 
 ### Version Bumps

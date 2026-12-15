@@ -55,6 +55,14 @@ script:post-response {
 }
 
 tests {
+  test("Shell is the supplier's twin found by the lookup", function () {
+      const shell = res.getBody();
+      const specificAssetId = name => shell.specificAssetIds.find(said => said.name === name)?.value;
+      expect(shell.globalAssetId).to.equal(bru.getEnvVar("SEMICONDUCTOR_MATERIAL_NUMBER_CX"));
+      expect(specificAssetId("manufacturerId")).to.equal(bru.getEnvVar("SUPPLIER_BPNL"));
+      expect(specificAssetId("manufacturerPartId")).to.equal(bru.getEnvVar("SEMICONDUCTOR_MATERIAL_NUMBER_SUPPLIER"));
+  });
+
   const expectedHref = bru.getEnvVar("SUPPLIER_DP_EDC_EXT_HOSTNAME") + "/api/public/" + bru.getEnvVar("SEMICONDUCTOR_MATERIAL_NUMBER_CX") + "/submodel";
 
   test("SingleLevelBomAsPlanned is offered with the correct href", function () {
