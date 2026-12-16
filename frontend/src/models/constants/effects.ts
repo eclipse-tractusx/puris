@@ -19,6 +19,7 @@ SPDX-License-Identifier: Apache-2.0
 */
 
 import { EffectType } from "@models/types/data/demand-capacity-notification";
+import { DirectionType } from "@models/types/data/directionType";
 
 export type Effect = {
     key: EffectType;
@@ -43,3 +44,15 @@ export const EFFECTS: Effect[] = [
         value: 'Capacity increase'
     }
 ] as const;
+
+/**
+ * Direction of the materials a notification with the given effect may affect (sender's point of view):
+ * capacity effects concern materials the partner buys from us (outbound),
+ * demand effects concern materials the partner supplies to us (inbound).
+ */
+export const EFFECT_MATERIAL_DIRECTION: Record<EffectType, DirectionType> = {
+    'capacity-reduction': DirectionType.Outbound,
+    'capacity-increase': DirectionType.Outbound,
+    'demand-reduction': DirectionType.Inbound,
+    'demand-increase': DirectionType.Inbound,
+};

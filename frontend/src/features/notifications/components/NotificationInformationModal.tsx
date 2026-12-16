@@ -24,13 +24,14 @@ import { Autocomplete, Box, Button, Dialog, DialogTitle, FormLabel, Grid, InputL
 import { useEffect, useState } from 'react';
 import { LabelledAutoComplete } from '@components/ui/LabelledAutoComplete';
 import { postDemandAndCapacityNotification, putDemandAndCapacityNotification } from '@services/demand-capacity-notification';
-import { EFFECTS } from '@models/constants/effects';
+import { EFFECT_MATERIAL_DIRECTION, EFFECTS } from '@models/constants/effects';
 import { LEADING_ROOT_CAUSE } from '@models/constants/leading-root-causes';
 import { STATUS } from '@models/constants/status';
 import { DemandCapacityNotification, EffectType, LeadingRootCauseType, StatusType } from '@models/types/data/demand-capacity-notification';
 import { Site } from '@models/types/edc/site';
 import { useSites } from '@hooks/useSites';
 import { usePartnerMaterials } from '@hooks/usePartnerMaterials';
+import { DirectionType } from '@models/types/data/directionType';
 import { Partner } from '@models/types/edc/partner';
 import { useNotifications } from '@contexts/notificationContext';
 import { formatDateTime, formatOptionalDateTime } from '@util/date-format';
@@ -145,7 +146,15 @@ export const DemandCapacityNotificationInformationModal = ({
     onSave,
 }: DemandCapacityNotificationInformationModalProps) => {
     const [temporaryDemandCapacityNotification, setTemporaryDemandCapacityNotification] = useState<Partial<DemandCapacityNotification>>({});
-    const { partnerMaterials } = usePartnerMaterials(temporaryDemandCapacityNotification.partnerBpnl ?? null);
+    const partnerBpnl = temporaryDemandCapacityNotification.partnerBpnl ?? null;
+    // Both lists are loaded per partner, so changing the effect can switch between them without refetching.
+    const { partnerMaterials: inboundMaterials } = usePartnerMaterials(partnerBpnl, DirectionType.Inbound);
+    const { partnerMaterials: outboundMaterials } = usePartnerMaterials(partnerBpnl, DirectionType.Outbound);
+    const getMaterialsForEffect = (effect?: EffectType) => {
+        if (!effect) return [];
+        return (EFFECT_MATERIAL_DIRECTION[effect] === DirectionType.Inbound ? inboundMaterials : outboundMaterials) ?? [];
+    };
+    const effectMaterials = getMaterialsForEffect(temporaryDemandCapacityNotification.effect);
 
     const theme = useTheme();
     const { notify } = useNotifications();
@@ -292,12 +301,17 @@ export const DemandCapacityNotificationInformationModal = ({
                                         options={EFFECTS}
                                         getOptionLabel={(option) => option.value ?? ''}
                                         isOptionEqualToValue={(option, value) => option?.key === value.key}
-                                        onChange={(_, value) =>
+                                        onChange={(_, value) => {
+                                            const effect = value?.key ?? undefined;
+                                            const allowedMaterialNumbers = getMaterialsForEffect(effect).map((material) => material.ownMaterialNumber);
                                             setTemporaryDemandCapacityNotification({
                                                 ...temporaryDemandCapacityNotification,
-                                                effect: value?.key ?? undefined,
-                                            })
-                                        }
+                                                effect,
+                                                affectedMaterialNumbers: (temporaryDemandCapacityNotification.affectedMaterialNumbers ?? []).filter(
+                                                    (materialNumber) => allowedMaterialNumbers.includes(materialNumber)
+                                                ),
+                                            });
+                                        }}
                                         value={EFFECTS.find((dt) => dt.key === temporaryDemandCapacityNotification.effect) ?? null}
                                         label="Effect*"
                                         placeholder="Select the effect"
@@ -372,10 +386,10 @@ export const DemandCapacityNotificationInformationModal = ({
                                     <Autocomplete
                                         id="affected-material-numbers"
                                         value={temporaryDemandCapacityNotification.affectedMaterialNumbers ?? []}
-                                        options={partnerMaterials?.map((partnerMaterial) => partnerMaterial.ownMaterialNumber) ?? []}
+                                        options={effectMaterials.map((partnerMaterial) => partnerMaterial.ownMaterialNumber)}
                                         getOptionLabel={(option) =>
                                             `${
-                                                partnerMaterials?.find((material) => material.ownMaterialNumber === option)?.name
+                                                effectMaterials.find((material) => material.ownMaterialNumber === option)?.name
                                             } (${option})`
                                         }
                                         isOptionEqualToValue={(option, value) => option === value}
@@ -388,7 +402,7 @@ export const DemandCapacityNotificationInformationModal = ({
                                                 affectedMaterialNumbers: value ?? [],
                                             })
                                         }
-                                        disabled={!temporaryDemandCapacityNotification?.partnerBpnl}
+                                        disabled={!temporaryDemandCapacityNotification?.partnerBpnl || !temporaryDemandCapacityNotification?.effect}
                                         multiple={true}
                                     />
                                 </Grid>

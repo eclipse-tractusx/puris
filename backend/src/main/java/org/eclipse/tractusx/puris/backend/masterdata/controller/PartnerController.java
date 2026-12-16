@@ -28,6 +28,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.tractusx.puris.backend.common.domain.model.DirectionEnum;
 import org.eclipse.tractusx.puris.backend.common.util.PatternStore;
 import org.eclipse.tractusx.puris.backend.common.util.VariablesService;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Address;
@@ -269,8 +270,13 @@ public class PartnerController {
 
     @GetMapping("{partnerBpnl}/materials")
     @Operation(summary = "Gets all associated materials for Partner", description =
-        "Returns all materials the specified partner is associated with.")
-    public ResponseEntity<List<Material>> getMaterials(@PathVariable String partnerBpnl) {
+        "Returns all materials the specified partner is associated with. " +
+        "If a direction is given, only materials the partner supplies to us (INBOUND) " +
+        "or buys from us (OUTBOUND) are returned.")
+    public ResponseEntity<List<Material>> getMaterials(
+        @PathVariable String partnerBpnl,
+        @Parameter(description = "Optional direction of the material partner relation: INBOUND (partner supplies) or OUTBOUND (partner buys).")
+        @RequestParam(required = false) DirectionEnum direction) {
     if (!bpnlPattern.matcher(partnerBpnl).matches()) {
         return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
     }
@@ -281,6 +287,9 @@ public class PartnerController {
     }
     return new ResponseEntity<>(mpr.findAll().stream()
                                 .filter(rel -> rel.getPartner().equals(partner))
+                                .filter(rel -> direction == null
+                                    || (direction == DirectionEnum.INBOUND && rel.isPartnerSuppliesMaterial())
+                                    || (direction == DirectionEnum.OUTBOUND && rel.isPartnerBuysMaterial()))
                                 .map(rel -> rel.getMaterial()).collect(Collectors.toList()), HttpStatus.OK);
     }
 

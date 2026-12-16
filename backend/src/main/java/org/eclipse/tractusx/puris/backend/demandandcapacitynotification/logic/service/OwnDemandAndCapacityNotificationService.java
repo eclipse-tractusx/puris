@@ -22,6 +22,7 @@ package org.eclipse.tractusx.puris.backend.demandandcapacitynotification.logic.s
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.domain.model.OwnDemandAndCapacityNotification;
 import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.domain.model.ReportedDemandAndCapacityNotification;
@@ -29,6 +30,7 @@ import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.domain.m
 import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.domain.repository.OwnDemandAndCapacityNotificationRepository;
 import org.eclipse.tractusx.puris.backend.demandandcapacitynotification.domain.repository.ReportedDemandAndCapacityNotificationRepository;
 import org.eclipse.tractusx.puris.backend.irs.logic.service.IrsChainOpeningPartnerGrantService;
+import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelation;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.PartnerService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -126,13 +128,29 @@ public class OwnDemandAndCapacityNotificationService extends DemandAndCapacityNo
         return true;
     }
 
+    /**
+     * Checks that every affected material is related to the partner in the direction the effect requires:
+     * capacity effects concern materials the partner buys from us (outbound),
+     * demand effects concern materials the partner supplies to us (inbound).
+     *
+     * @param notification the own notification to validate
+     * @return true if there are no affected materials or all of them match the effect's direction
+     */
     public boolean validateMaterials(OwnDemandAndCapacityNotification notification) {
         if (notification.getMaterials() == null || notification.getMaterials().isEmpty()) {
             return true;
         }
-        return mprService.findAll().stream().filter(mpr ->
-            mpr.getPartner().equals(notification.getPartner()) &&
-            notification.getMaterials().contains(mpr.getMaterial())).count() == notification.getMaterials().size();
+        if (notification.getEffect() == null) {
+            return false;
+        }
+        Predicate<MaterialPartnerRelation> matchesEffect = switch (notification.getEffect()) {
+            case CAPACITY_REDUCTION, CAPACITY_INCREASE -> MaterialPartnerRelation::isPartnerBuysMaterial;
+            case DEMAND_REDUCTION, DEMAND_INCREASE -> MaterialPartnerRelation::isPartnerSuppliesMaterial;
+        };
+        return notification.getMaterials().stream().allMatch(material -> {
+            MaterialPartnerRelation mpr = mprService.find(material, notification.getPartner());
+            return mpr != null && matchesEffect.test(mpr);
+        });
     }
 
     public boolean validateSites(OwnDemandAndCapacityNotification notification) {
