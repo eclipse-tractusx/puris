@@ -28,6 +28,8 @@ import org.eclipse.tractusx.puris.backend.common.security.annotation.WithMockApi
 import org.eclipse.tractusx.puris.backend.common.security.logic.ApiKeyAuthenticationProvider;
 import org.eclipse.tractusx.puris.backend.common.util.VariablesService;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Address;
+import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Material;
+import org.eclipse.tractusx.puris.backend.masterdata.domain.model.MaterialPartnerRelation;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Partner;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.PolicyProfileVersionEnumeration;
 import org.eclipse.tractusx.puris.backend.masterdata.domain.model.Site;
@@ -36,6 +38,7 @@ import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.PartnerDto;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.dto.SiteDto;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.MaterialPartnerRelationService;
 import org.eclipse.tractusx.puris.backend.masterdata.logic.service.PartnerService;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +50,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -240,6 +244,47 @@ public class PartnerControllerTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$").isEmpty());
 
         verify(partnerService).getOwnPartnerEntity();
+    }
+
+    @Test
+    @WithMockApiKey
+    void getMaterialsFilteredByDirectionTest() throws Exception {
+        // given
+        Partner otherPartner = new Partner("OtherPartner", edcUrl, partnerBpnl, bpna, "Other Street", "Other City", "DE", PolicyProfileVersionEnumeration.POLICY_PROFILE_2509);
+        otherPartner.setUuid(UUID.randomUUID());
+        existingPartner.setUuid(UUID.randomUUID());
+        Material supplied = new Material(true, false, "MNR-SUPPLIED", "cx-supplied", "Supplied", new Date());
+        Material bought = new Material(false, true, "MNR-BOUGHT", "cx-bought", "Bought", new Date());
+        Material both = new Material(true, true, "MNR-BOTH", "cx-both", "Both", new Date());
+        Material otherPartnersMaterial = new Material(false, true, "MNR-OTHER", "cx-other", "Other", new Date());
+
+        // when
+        when(partnerService.findByBpnl(bpnl)).thenReturn(existingPartner);
+        when(mprService.findAll()).thenReturn(List.of(
+            new MaterialPartnerRelation(supplied, existingPartner, "P-SUPPLIED", true, false),
+            new MaterialPartnerRelation(bought, existingPartner, "P-BOUGHT", false, true),
+            new MaterialPartnerRelation(both, existingPartner, "P-BOTH", true, true),
+            new MaterialPartnerRelation(otherPartnersMaterial, otherPartner, "P-OTHER", false, true)
+        ));
+
+        // then
+        mockMvc.perform(get("/partners/{partnerBpnl}/materials", bpnl))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$[*].ownMaterialNumber").value(
+                Matchers.containsInAnyOrder("MNR-SUPPLIED", "MNR-BOUGHT", "MNR-BOTH")));
+
+        mockMvc.perform(get("/partners/{partnerBpnl}/materials", bpnl).param("direction", "INBOUND"))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$[*].ownMaterialNumber").value(
+                Matchers.containsInAnyOrder("MNR-SUPPLIED", "MNR-BOTH")));
+
+        mockMvc.perform(get("/partners/{partnerBpnl}/materials", bpnl).param("direction", "OUTBOUND"))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$[*].ownMaterialNumber").value(
+                Matchers.containsInAnyOrder("MNR-BOUGHT", "MNR-BOTH")));
+
+        mockMvc.perform(get("/partners/{partnerBpnl}/materials", bpnl).param("direction", "SIDEWAYS"))
+            .andExpect(MockMvcResultMatchers.status().isBadRequest());
     }
 
     private static String asJsonString(Object obj) {
