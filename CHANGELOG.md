@@ -15,7 +15,7 @@ The **need for configuration updates** is **marked bold**
 
 ### Changed
 - Removed all files and references connected to ERP Adapter ([#1209](https://github.com/eclipse-tractusx/puris/pull/1209))
-- Restrict affected materials in own Demand & Capacity Notifications by effect ([]())
+- Restrict affected materials in own Demand & Capacity Notifications by effect ([#1341](https://github.com/eclipse-tractusx/puris/pull/1341))
 
 
 ### Fixes
