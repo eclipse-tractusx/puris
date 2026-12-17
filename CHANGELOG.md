@@ -15,7 +15,7 @@ The **need for configuration updates** is **marked bold**
 
 ### Changed
 - Removed all files and references connected to ERP Adapter ([#1209](https://github.com/eclipse-tractusx/puris/pull/1209))
-- Sort IRS requests in IRS view from newest to oldest ([]())
+- Sort IRS requests in IRS view from newest to oldest ([#1342](https://github.com/eclipse-tractusx/puris/pull/1342))
 
 ### Fixes
 - Fix different locale and date time format across the application and make it en-GB everywhere ([#1287](https://github.com/eclipse-tractusx/puris/pull/1287))
