@@ -179,6 +179,7 @@ export const IrsView = () => {
                         field: 'createdAt',
                         flex: 0.75,
                         valueFormatter: (params) => formatInstant(params.value),
+                        sortComparator: (a: string | null, b: string | null) => (a ? Date.parse(a) : 0) - (b ? Date.parse(b) : 0),
                     },
                     {
                         headerName: 'Last Attempt At',
@@ -221,6 +222,7 @@ export const IrsView = () => {
                     },
                 ]}
                 rows={requests ?? []}
+                initialState={{ sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] } }}
                 loading={isLoadingRequests}
                 getRowId={(row) => row.uuid}
                 noRowsMsg={requestsError != null ? 'There was an error loading the requests' : 'No requests found'}
