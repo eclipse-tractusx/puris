@@ -23,8 +23,9 @@ Assisted-by: Claude Code Opus 5.5
 */
 
 import { Table } from '@catena-x/portal-shared-components';
-import { Box, Button, Stack } from '@mui/material';
-import { Add, Replay } from '@mui/icons-material';
+import { Box, Button, IconButton, Stack } from '@mui/material';
+import { AccountTree, Add, Replay } from '@mui/icons-material';
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { ConfidentialBanner } from '@components/ConfidentialBanner';
 import { InfoButton } from '@components/ui/InfoButton';
@@ -38,6 +39,7 @@ import { useAllMaterials } from '@hooks/useAllMaterials';
 import { IrsChainOpeningGrant } from '@models/types/irs/irs-grant';
 import { IrsJobCreationModal } from '@features/irs/components/IrsJobCreationModal';
 import { IrsQueuedRequest } from '@models/types/irs/irs-queued-request';
+import { IrsJob } from '@models/types/irs/irs-job';
 import { retryIrsRequest } from '@services/irs-service';
 import { formatInstant } from '@util/date-format';
 
@@ -147,6 +149,27 @@ export const IrsView = () => {
                     { headerName: 'Source Disruption Id', field: 'sourceDisruptionId', flex: 1, valueFormatter: formatValue },
                     { headerName: 'State', field: 'state', flex: 0.75, valueFormatter: formatValue },
                     { headerName: 'Request Status', field: 'requestStatus', flex: 0.75, valueFormatter: formatValue },
+                    {
+                        headerName: 'Supply Chain',
+                        field: 'supplyChain',
+                        width: 120,
+                        sortable: false,
+                        disableColumnMenu: true,
+                        renderCell: ({ row }: { row: IrsJob }) =>
+                            row.ownMaterialNumber ? (
+                                <IconButton
+                                    component={Link}
+                                    to={`/materials/outbound/${encodeURIComponent(row.ownMaterialNumber)}/supply-chain`}
+                                    title="Open aggregated supply chain view"
+                                    aria-label={`Open aggregated supply chain view of ${row.ownMaterialNumber}`}
+                                    data-testid="irs-job-supply-chain-link"
+                                >
+                                    <AccountTree />
+                                </IconButton>
+                            ) : (
+                                '-'
+                            ),
+                    },
                 ]}
                 rows={jobs ?? []}
                 loading={isLoadingJobs}
