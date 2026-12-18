@@ -11,7 +11,7 @@ The following Changelog lists the changes. Please refer to the [documentation](d
 The **need for configuration updates** is **marked bold**
 
 ## Added
-- Add a direct link from an IRS job to the aggregated supply chain view ([]())
+- Add a direct link from an IRS job to the aggregated supply chain view ([#1344](https://github.com/eclipse-tractusx/puris/pull/1344))
 
 
 ### Changed
